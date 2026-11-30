@@ -43,6 +43,33 @@ def disjoint_text_fit_folds(folds, *text_keys):
     return filtered
 
 
+def paired_group_f1_interval(truth, baseline, candidate, group_ids, *, n_resamples=999, seed=42):
+    """Percentile interval for candidate minus baseline macro F1, resampling whole groups."""
+    truth, baseline, candidate, group_ids = map(np.asarray, (truth, baseline, candidate, group_ids))
+    if (n_resamples < 1 or truth.ndim != 1 or not len(truth)
+            or any(x.shape != truth.shape for x in (baseline, candidate, group_ids))):
+        raise ValueError("Paired scores require aligned nonempty vectors and positive resamples")
+    classes, labels = np.unique(truth, return_inverse=True)
+    if not all(np.isin(prediction, classes).all() for prediction in (baseline, candidate)):
+        raise ValueError("Predicted labels must occur in the assessment population")
+    groups, group_index = np.unique(group_ids, return_inverse=True)
+
+    # Store a confusion matrix for each group and estimator so both use the same sampled groups.
+    counts = np.zeros((len(groups), 2, len(classes), len(classes)), dtype=np.int64)
+    for j, prediction in enumerate((baseline, candidate)):
+        np.add.at(counts[:, j], (group_index, labels, classes.searchsorted(prediction)), 1)
+
+    rng = np.random.default_rng(seed)
+    weights = rng.multinomial(len(groups), np.full(len(groups), 1 / len(groups)), size=n_resamples)
+    confusion = (weights @ counts.reshape(len(groups), -1)).reshape(n_resamples, 2, len(classes), len(classes))
+    true_positive = np.diagonal(confusion, axis1=-2, axis2=-1)
+    denominator = confusion.sum(axis=-1) + confusion.sum(axis=-2)
+    class_f1 = np.divide(2 * true_positive, denominator, out=np.zeros_like(denominator, dtype=float),
+                         where=denominator != 0)
+    differences = np.diff(class_f1.mean(axis=-1), axis=1).ravel()
+    return np.quantile(differences, [.025, .975])
+
+
 def word_vectorizer(*, tfidf=True, max_n=1, max_features=30000, min_df=2):
     """Space-joined lexical tokens; built-in WORD analyzer really constructs n-grams.
 

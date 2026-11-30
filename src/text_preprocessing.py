@@ -48,6 +48,24 @@ def remove_mentions(text): return re.sub(r"(?<!\w)@\w+"," ",text)
 @preserve_missing
 def remove_hashtag_marker(text): return re.sub(r"(?<!\w)#(?=\w)","",text)
 
+HASH_TOKEN = re.compile(r"(?<!\w)#(\w+)")
+NUMBER_REFERENCE = re.compile(r"\d+[A-Za-z]?")
+PRODUCT_REFERENCE = re.compile(r"\b(?:sku|model|code|part(?:\s+(?:number|no\.?))?)\s*:?\s*$", re.I)
+
+
+@preserve_missing
+def remove_hashtags(text):
+    """Remove hashtag bodies and preserve numbered references and explicit product codes."""
+    def replace(match):
+        token = match[1]
+        if NUMBER_REFERENCE.fullmatch(token):
+            return token
+        if any(char.isdecimal() for char in token) and PRODUCT_REFERENCE.search(text[:match.start()]):
+            return token
+        return " "
+
+    return HASH_TOKEN.sub(replace, text)
+
 # Keep identifier/measurement punctuation, rather than erasing all non-alphanumerics.
 KEPT_SYMBOLS=set("'\"_-./+%<>=×°±")
 SYMBOL_TRANSLATION=str.maketrans({"’":"'","‘":"'","“":'"',"”":'"',"–":"-","—":"-"})
@@ -78,7 +96,7 @@ def light_input(text):
 def normalize_default(text):
     """Normalize model input while keeping numeric content and missing scalars."""
     for function in [unicode_nfkc, lowercase, remove_html_tags, decode_entities, remove_urls,
-                     remove_mentions, remove_hashtag_marker, conditional_symbols,
+                     remove_mentions, remove_hashtags, conditional_symbols,
                      keep_numbers, normalize_whitespace]:
         text = function(text)
     return text

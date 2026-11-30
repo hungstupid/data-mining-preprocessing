@@ -9,7 +9,7 @@
 | Phần | Dữ liệu | Kết quả chính |
 |---|---|---|
 | A. Dữ liệu bảng | 12.906 dòng, 83 cột. [WiDS Datathon 2024 Challenge #1](https://www.kaggle.com/competitions/widsdatathon2024-challenge1/data) | kNN10 có Macro NRMSE 0,676330 trên cùng 14.181 ô che. Giữ toàn bộ dòng sau so sánh ngoại lai. |
-| B. Văn bản | 50.425 mô tả, bốn nhãn gốc. [E-commerce Text Classification](https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification) | TF-IDF unigram đạt F1-macro 0,957573 với Linear SVM. Word2Vec NumPy đạt silhouette cosine 0,23790 theo nhãn. |
+| B. Văn bản | 50.425 mô tả, bốn nhãn gốc. [E-commerce Text Classification](https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification) | Trên 5.551 mô tả giữ lại đã tách nhóm gần trùng, Linear SVM đạt F1-macro 0,955181 với TF-IDF unigram và 0,939364 với MiniLM. |
 
 Bắt đầu ở [tổng quan phần A](book/tabular/index.md) hoặc [tổng quan phần B](book/text/index.md). [Tổng kết](book/ket-luan.md) nêu quyết định, bằng chứng và giới hạn của từng phần.
 
@@ -105,6 +105,6 @@ Kết quả ở `_build/html/`. Script đặt ngôn ngữ trang tiếng Việt v
 
 ## Phạm vi kết quả và công cụ
 
-Đồ án đánh giá nội bộ sau khi EDA đã khảo sát toàn bộ hai tập nguồn. Chia nhóm ZIP hạn chế chia sẻ bối cảnh địa lý giữa các fold WiDS. CV văn bản giữ nguyên các dòng xác thực và loại trùng chuỗi token ở phía huấn luyện trước khi học các đặc trưng. Biến thể sản phẩm, thời điểm có sẵn của biến lâm sàng và tính đại diện cho nguồn khác vẫn cần xác minh.
+Đồ án đánh giá trên hai tập nguồn đã khảo sát trong EDA. WiDS chia fold theo ZIP. Phép chiếu PCA, t-SNE và UMAP dùng chung 2.000 dòng và cùng đầu vào 50 thành phần PCA. Văn bản giữ nguyên các dòng xác thực và tập 20% đã chia. Trước khi khớp bộ phân lớp, loại ở phía huấn luyện những nhóm gần trùng với các dòng được chấm, dùng Jaccard trên chuỗi con 5 ký tự. So sánh TF-IDF và MiniLM trên tập giữ lại có khoảng bootstrap theo nhóm cho chênh lệch F1-macro.
 
 AI hỗ trợ rà soát, tinh gọn mã, biên tập báo cáo và kiểm thử. Notebook và mã nguồn lưu cách tính cùng kết quả để kiểm tra và chạy lại. [Quy định triển khai và nộp bài](https://hcmus-cs-ta.github.io/lab-book/data-mining/projects/preprocessing/)
