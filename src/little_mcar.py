@@ -129,3 +129,22 @@ def little_mcar(values, *, tol=1e-8, max_iter=2000):
             "iterations": iteration, "converged": True, "mean_ml": mean,
             "covariance_ml": covariance, "covariance_condition": float(np.linalg.cond(covariance)),
             "loglik_history": np.array(ll_history), "pattern_details": pattern_details}
+
+
+def bootstrap_little_mcar(values, *, n_resamples=499, seed=42):
+    """Calibrate the statistic at the observed pattern sizes under a Gaussian MCAR null."""
+    if n_resamples < 1:
+        raise ValueError("At least one resample is required")
+    values = np.asarray(values, dtype=float)
+    observed = little_mcar(values)
+    missing = np.isnan(values)
+    rng = np.random.default_rng(seed)
+    factor = np.linalg.cholesky(observed["covariance_ml"])
+    null = np.empty(n_resamples)
+    for i in range(n_resamples):
+        simulated = rng.standard_normal(values.shape) @ factor.T + observed["mean_ml"]
+        simulated[missing] = np.nan
+        null[i] = little_mcar(simulated)["statistic"]
+    exceedances = int(np.count_nonzero(null >= observed["statistic"]))
+    return {**observed, "null_statistics": null, "exceedances": exceedances,
+            "bootstrap_p_value": (exceedances + 1) / (n_resamples + 1)}

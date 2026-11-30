@@ -1,10 +1,11 @@
 """Numerical/algorithmic checks; no claimed recovery of a real missingness mechanism."""
 
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
-from src.little_mcar import little_mcar
+from src.little_mcar import bootstrap_little_mcar, little_mcar
 
 
 class LittleMcarTests(unittest.TestCase):
@@ -60,6 +61,21 @@ class LittleMcarTests(unittest.TestCase):
         x[::4, 1] = np.nan
         with self.assertRaisesRegex(ValueError, "Rank-deficient"):
             little_mcar(x)
+
+    def test_bootstrap_replays_seed_and_uses_corrected_tail_probability(self):
+        initial = self.x.copy()
+        with patch("src.little_mcar.little_mcar", wraps=little_mcar) as estimator:
+            first = bootstrap_little_mcar(self.x, n_resamples=19, seed=7)
+        self.assertEqual(estimator.call_count, 20)
+        for call in estimator.call_args_list:
+            np.testing.assert_array_equal(np.isnan(call.args[0]), np.isnan(initial))
+        second = bootstrap_little_mcar(self.x, n_resamples=19, seed=7)
+        self.assertEqual(first["statistic"], little_mcar(self.x)["statistic"])
+        np.testing.assert_array_equal(first["null_statistics"], second["null_statistics"])
+        self.assertTrue(np.isfinite(first["null_statistics"]).all())
+        exceedances = np.count_nonzero(first["null_statistics"] >= first["statistic"])
+        self.assertEqual(first["bootstrap_p_value"], (1 + exceedances) / 20)
+        np.testing.assert_equal(self.x, initial)
 
 
 if __name__ == '__main__':
