@@ -9,7 +9,7 @@
 | Phần | Dữ liệu | Kết quả chính |
 |---|---|---|
 | A. Dữ liệu bảng | 12.906 dòng, 83 cột. [WiDS Datathon 2024 Challenge #1](https://www.kaggle.com/competitions/widsdatathon2024-challenge1/data) | kNN10 có Macro NRMSE 0,676330 trên cùng 14.181 ô che. Giữ toàn bộ dòng sau so sánh ngoại lai. |
-| B. Văn bản | 50.425 mô tả, bốn nhãn gốc. [E-commerce Text Classification](https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification) | Trên 5.551 mô tả giữ lại đã tách nhóm gần trùng, Linear SVM đạt F1-macro 0,955181 với TF-IDF unigram và 0,939364 với MiniLM. |
+| B. Văn bản | 50.425 mô tả, bốn nhãn gốc. [E-commerce Text Classification](https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification) | Sau khi dùng nội dung tập giữ lại để lọc train, Linear SVM đạt F1-macro 0,955181 với TF-IDF unigram và 0,939364 với MiniLM trên 5.551 mô tả giữ lại. |
 
 Bắt đầu ở [tổng quan phần A](book/tabular/index.md) hoặc [tổng quan phần B](book/text/index.md). [Tổng kết](book/ket-luan.md) nêu quyết định, bằng chứng và giới hạn của từng phần.
 
@@ -105,6 +105,6 @@ Kết quả ở `_build/html/`. Script đặt ngôn ngữ trang tiếng Việt v
 
 ## Phạm vi kết quả và công cụ
 
-Đồ án đánh giá trên hai tập nguồn đã khảo sát trong EDA. WiDS chia fold theo ZIP. Phép chiếu PCA, t-SNE và UMAP dùng chung 2.000 dòng và cùng đầu vào 50 thành phần PCA. Văn bản giữ nguyên các dòng xác thực và tập 20% đã chia. Trước khi khớp bộ phân lớp, loại ở phía huấn luyện những nhóm gần trùng với các dòng được chấm, dùng Jaccard trên chuỗi con 5 ký tự. So sánh TF-IDF và MiniLM trên tập giữ lại có khoảng bootstrap theo nhóm cho chênh lệch F1-macro.
+Đồ án đánh giá trên hai tập nguồn đã khảo sát trong EDA. WiDS chia fold theo ZIP. Phép chiếu PCA, t-SNE và UMAP dùng chung 2.000 dòng và cùng đầu vào 50 thành phần PCA. Với văn bản, nhóm gần trùng được xác định theo Jaccard trên tập chuỗi con 5 ký tự. Trong phép chấm ở chương 04, nội dung 5.551 mô tả giữ lại được dùng để lọc nhóm gần trùng ở phía huấn luyện. Từ vựng, IDF và bộ phân lớp chỉ khớp trên train đã lọc. Sau dự đoán, nhãn giữ lại dùng để chấm điểm, tính khoảng bootstrap theo nhóm và đếm các cặp khác nhãn. Khâu dựng phép chia dùng nhãn để kiểm tra xung đột và phân tầng.
 
 AI hỗ trợ rà soát, tinh gọn mã, biên tập báo cáo và kiểm thử. Notebook và mã nguồn lưu cách tính cùng kết quả để kiểm tra và chạy lại. [Quy định triển khai và nộp bài](https://hcmus-cs-ta.github.io/lab-book/data-mining/projects/preprocessing/)
