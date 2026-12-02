@@ -13,8 +13,8 @@
 
 ## Kết quả chính
 
-- Trên WiDS, kNN10 có Macro NRMSE thấp nhất (0,676330) khi khôi phục cùng 14.181 ô. Tỷ lệ gắn cờ ngoại lai và sự thay đổi thành phần ZIP ủng hộ việc giữ toàn bộ dòng. [Điền giá trị thiếu](tabular/02_preprocessing.ipynb) · [Ngoại lai](tabular/03_outliers.ipynb)
-- Sau khi dùng nội dung tập giữ lại để lọc train, F1-macro Linear SVM trên 5.551 mô tả giữ lại là 0,955181 với TF-IDF unigram và 0,939364 với MiniLM. Word2Vec tự học có 100 chiều và silhouette cosine 0,23751 theo nhãn. [Biểu diễn văn bản](text/04_representations.ipynb)
+- Trên WiDS, kNN10 đạt Macro NRMSE trung bình 0,678161 qua ba mặt nạ với 14.181 ô mỗi seed. Đánh giá mất cân bằng chấm cả bốn cấu hình trên cùng tập dự trữ theo ZIP. [Điền giá trị thiếu](tabular/02_preprocessing.ipynb) · [Mất cân bằng lớp](tabular/07_class_imbalance.ipynb)
+- Sau khi chia theo họ văn bản và chốt bằng CV, F1-macro trên 5.532 mô tả giữ lại đạt 0,957570 với TF-IDF unigram và 0,937920 với MiniLM. [Biểu diễn văn bản](text/04_representations.ipynb)
 
 ## Cách đọc và tái lập
 

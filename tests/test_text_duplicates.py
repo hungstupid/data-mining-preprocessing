@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from src.text_duplicates import character_shingles, duplicate_components, near_duplicate_pairs
-from src.text_representations import disjoint_text_fit_folds, paired_group_f1_interval
+from src.text_representations import paired_group_f1_interval
 
 
 class TextDuplicateTests(unittest.TestCase):
@@ -27,15 +27,13 @@ class TextDuplicateTests(unittest.TestCase):
         pairs = near_duplicate_pairs(["abcdefghi"], ["abcdefghij", "abcdefghijk"], width=1)
         self.assertEqual(list(pairs.itertuples(index=False, name=None)), [(0,0,0.9)])
 
-    def test_components_purge_transitive_fitting_matches_without_changing_validation(self):
+    def test_components_join_transitive_pairs_and_keep_isolates_separate(self):
         docs = ["abcdefghi", "abcdefgXYZ", "defgXYZ", "other", ""]
         pairs = near_duplicate_pairs(docs, docs, width=2, threshold=0.4)
         groups = duplicate_components(len(docs), pairs)
         self.assertEqual(groups[0], groups[2])
         self.assertFalse(((pairs.reference_position == 0) & (pairs.query_position == 2)).any())
-        (fitting, validation), = disjoint_text_fit_folds([(np.array([0,1,3,4]), np.array([2]))], groups)
-        np.testing.assert_array_equal(fitting, [3,4])
-        np.testing.assert_array_equal(validation, [2])
+        self.assertEqual(len(set(groups[[0, 3, 4]])), 3)
 
     def test_paired_bootstrap_samples_groups_and_repeats_for_same_seed(self):
         labels = ['a','a','b','b']

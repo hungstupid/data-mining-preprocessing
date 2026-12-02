@@ -8,8 +8,8 @@
 
 | Phần | Dữ liệu | Kết quả chính |
 |---|---|---|
-| A. Dữ liệu bảng | 12.906 dòng, 83 cột. [WiDS Datathon 2024 Challenge #1](https://www.kaggle.com/competitions/widsdatathon2024-challenge1/data) | kNN10 có Macro NRMSE 0,676330 trên cùng 14.181 ô che. Giữ toàn bộ dòng sau so sánh ngoại lai. |
-| B. Văn bản | 50.425 mô tả, bốn nhãn gốc. [E-commerce Text Classification](https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification) | Sau khi dùng nội dung tập giữ lại để lọc train, Linear SVM đạt F1-macro 0,955181 với TF-IDF unigram và 0,939364 với MiniLM trên 5.551 mô tả giữ lại. |
+| A. Dữ liệu bảng | 12.906 dòng, 83 cột. [WiDS Datathon 2024 Challenge #1](https://www.kaggle.com/competitions/widsdatathon2024-challenge1/data) | kNN10 có Macro NRMSE 0,678161 ± 0,011628 qua ba mặt nạ cùng 14.181 ô mỗi seed. Chấm bốn cấu hình lấy mẫu trên cùng tập dự trữ. |
+| B. Văn bản | 50.425 mô tả, bốn nhãn gốc. [E-commerce Text Classification](https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification) | Chia theo họ trước khi huấn luyện. Linear SVM đạt F1-macro 0,957570 với TF-IDF unigram và 0,937920 với MiniLM trên cùng 5.532 mô tả giữ lại. |
 
 Bắt đầu ở [tổng quan phần A](book/tabular/index.md) hoặc [tổng quan phần B](book/text/index.md). [Tổng kết](book/ket-luan.md) nêu quyết định, bằng chứng và giới hạn của từng phần.
 
@@ -68,7 +68,7 @@ MPLBACKEND=Agg PYTHONHASHSEED=0 python scripts/run_notebooks.py
 python -m unittest discover -s tests -v
 ```
 
-Kiểm thử đơn vị dùng dữ liệu nhỏ có đáp án biết trước, gồm kiểm tra gradient CBOW bằng sai phân hữu hạn, khung bao đám mây từ và đồ thị UMAP. Chạy đầy đủ notebook cần hai CSV gốc. Các chương tách token và hình thái tự tải tài nguyên NLTK `punkt_tab`, `stopwords`, `wordnet` khi thiếu. Có thể tải trước bằng lệnh sau.
+Kiểm thử đơn vị dùng dữ liệu nhỏ có đáp án biết trước, gồm kiểm tra gradient CBOW bằng sai phân hữu hạn, khung bao đám mây từ và đồ thị UMAP. Chạy đầy đủ notebook cần hai CSV gốc. Các chương tách token, hình thái và biểu diễn tự tải tài nguyên NLTK `punkt_tab`, `stopwords`, `wordnet` khi thiếu. Có thể tải trước bằng lệnh sau.
 
 ```bash
 python -m nltk.downloader -d .cache/nltk_data punkt_tab stopwords wordnet
@@ -105,6 +105,8 @@ Kết quả ở `_build/html/`. Script đặt ngôn ngữ trang tiếng Việt v
 
 ## Phạm vi kết quả và công cụ
 
-Đồ án đánh giá trên hai tập nguồn đã khảo sát trong EDA. WiDS chia fold theo ZIP. Phép chiếu PCA, t-SNE và UMAP dùng chung 2.000 dòng và cùng đầu vào 50 thành phần PCA. Với văn bản, nhóm gần trùng được xác định theo Jaccard trên tập chuỗi con 5 ký tự. Trong phép chấm ở chương 04, nội dung 5.551 mô tả giữ lại được dùng để lọc nhóm gần trùng ở phía huấn luyện. Từ vựng, IDF và bộ phân lớp chỉ khớp trên train đã lọc. Sau dự đoán, nhãn giữ lại dùng để chấm điểm, tính khoảng bootstrap theo nhóm và đếm các cặp khác nhãn. Khâu dựng phép chia dùng nhãn để kiểm tra xung đột và phân tầng.
+WiDS chia theo ZIP. Điền khuyết dùng cùng mặt nạ cho mọi cách điền, lặp ở ba seed 2024–2026. PCA, t-SNE và UMAP trực quan hóa cùng 2.000 dòng với đầu vào 50 thành phần PCA. Chương mất cân bằng khóa cả bốn cấu hình theo CV rồi chấm trên 2.652 dòng dự trữ nguyên phân phối.
+
+Phần văn bản gom họ trước khi chia, dựa trên Jaccard chuỗi con 5 ký tự và đẳng thức đầu vào đã xử lý. Seed 42 và quy tắc cân nhãn cho 22.220 dòng train, 5.532 dòng giữ lại. Năm fold train dùng chung họ. Từ vựng, IDF và mô hình học trong phần khớp. TF-IDF chọn bằng F1-macro CV, rồi cùng MiniLM được chấm trên tập giữ lại theo cấu hình đã chốt. Nguồn, dấu vân tay phép chia và giới hạn nằm trong bảng đối chiếu. [Giao thức văn bản](book/text/index.md) · [Kết quả và giới hạn](RUBRIC_AUDIT.md)
 
 AI hỗ trợ rà soát, tinh gọn mã, biên tập báo cáo và kiểm thử. Notebook và mã nguồn lưu cách tính cùng kết quả để kiểm tra và chạy lại. [Quy định triển khai và nộp bài](https://hcmus-cs-ta.github.io/lab-book/data-mining/projects/preprocessing/)

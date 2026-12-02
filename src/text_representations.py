@@ -4,43 +4,13 @@ from itertools import combinations
 import numpy as np
 import pandas as pd
 from scipy import sparse
-from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
-from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import Normalizer, normalize
 from sklearn.svm import LinearSVC
 from sklearn.metrics import silhouette_score
-
-
-def fixed_text_folds(labels, base_texts, *, n_splits=5, seed=42):
-    """Exactly the Stage 03 recipe: grouping before any representation-specific change."""
-    labels = np.asarray(labels)
-    groups = pd.factorize(pd.Series(base_texts), sort=True)[0]
-    if len(np.unique(groups)) < len(groups):
-        splitter = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
-        folds = list(splitter.split(np.zeros(len(labels)), labels, groups))
-    else:
-        splitter = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
-        folds = list(splitter.split(np.zeros(len(labels)), labels))
-    return folds, groups
-
-
-def disjoint_text_fit_folds(folds, *text_keys):
-    """Preserve validation indices and remove fitting rows duplicated in any input view.
-
-    A key can be a string or a tuple of tokens. Use the same surviving fitting
-    indices for every method in the comparison. No label or score enters the rule.
-    """
-    views = [list(keys) for keys in text_keys]
-    filtered = []
-    for fitting, validation in folds:
-        keep = np.ones(len(fitting), dtype=bool)
-        for view in views:
-            validation_keys = {view[i] for i in validation}
-            keep &= np.fromiter((view[i] not in validation_keys for i in fitting),
-                                dtype=bool, count=len(fitting))
-        filtered.append((fitting[keep], validation))
-    return filtered
+from sklearn.utils.validation import check_is_fitted
 
 
 def paired_group_f1_interval(truth, baseline, candidate, group_ids, *, n_resamples=999, seed=42):
@@ -70,19 +40,51 @@ def paired_group_f1_interval(truth, baseline, candidate, group_ids, *, n_resampl
     return np.quantile(differences, [.025, .975])
 
 
-def word_vectorizer(*, tfidf=True, max_n=1, max_features=30000, min_df=2):
-    """Space-joined lexical tokens; built-in WORD analyzer really constructs n-grams.
+class StableWordVectorizer(TransformerMixin, BaseEstimator):
+    """Count space-joined words and cap columns by descending count, then ascending token."""
 
-    A callable analyzer would bypass ngram_range. str.split retains single letters,
-    numbers and apostrophized tokens without applying a second regex or lowercasing.
-    """
-    constructor = TfidfVectorizer if tfidf else CountVectorizer
-    parameters = dict(analyzer="word", tokenizer=str.split, preprocessor=None,
-                      token_pattern=None, lowercase=False, ngram_range=(1, max_n),
-                      min_df=min_df, max_df=1.0, max_features=max_features, dtype=np.float64)
-    if tfidf:
-        parameters.update(sublinear_tf=True, use_idf=True, smooth_idf=True, norm="l2")
-    return constructor(**parameters)
+    def __init__(self, *, tfidf=True, max_n=1, max_features=30000, min_df=2):
+        self.tfidf = tfidf
+        self.max_n = max_n
+        self.max_features = max_features
+        self.min_df = min_df
+
+    def fit_transform(self, documents, y=None):
+        if self.max_features is not None and self.max_features < 1:
+            raise ValueError("max_features must be positive or None")
+        self.counter_ = CountVectorizer(tokenizer=str.split, token_pattern=None, lowercase=False,
+                                        ngram_range=(1, self.max_n), min_df=self.min_df, dtype=np.float64)
+        counts = self.counter_.fit_transform(documents)
+        names = self.counter_.get_feature_names_out()
+        self.columns_ = np.arange(len(names))
+        if self.max_features is not None and len(names) > self.max_features:
+            frequencies = np.asarray(counts.sum(axis=0)).ravel()
+            ranked = np.lexsort((names, -frequencies))
+            self.columns_ = np.sort(ranked[:self.max_features])
+            counts = counts[:, self.columns_]
+        self.vocabulary_ = {name: index for index, name in enumerate(names[self.columns_])}
+        self.tfidf_ = None
+        if self.tfidf:
+            self.tfidf_ = TfidfTransformer(sublinear_tf=True, use_idf=True, smooth_idf=True, norm="l2")
+            counts = self.tfidf_.fit_transform(counts)
+        return counts
+
+    def fit(self, documents, y=None):
+        self.fit_transform(documents, y)
+        return self
+
+    def transform(self, documents):
+        check_is_fitted(self, "vocabulary_")
+        counts = self.counter_.transform(documents)[:, self.columns_]
+        return self.tfidf_.transform(counts) if self.tfidf_ is not None else counts
+
+    @property
+    def idf_(self):
+        return self.tfidf_.idf_
+
+    def get_feature_names_out(self, input_features=None):
+        check_is_fitted(self, "vocabulary_")
+        return self.counter_.get_feature_names_out()[self.columns_]
 
 
 def linear_svm():
@@ -92,8 +94,8 @@ def linear_svm():
 
 def sparse_svm_pipeline(*, tfidf=True, max_n=1, max_features=30000, min_df=2):
     return Pipeline([
-        ("vectorizer", word_vectorizer(tfidf=tfidf, max_n=max_n,
-                                       max_features=max_features, min_df=min_df)),
+        ("vectorizer", StableWordVectorizer(tfidf=tfidf, max_n=max_n,
+                                           max_features=max_features, min_df=min_df)),
         ("unit_norm", Normalizer(norm="l2")),
         ("classifier", linear_svm()),
     ])

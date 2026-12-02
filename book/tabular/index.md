@@ -9,9 +9,9 @@ Tập huấn luyện WiDS Datathon 2024 Challenge #1 có 12.906 dòng, 83 cột,
 | Chương | Câu hỏi |
 |---|---|
 | [01. Phân tích khám phá](01_eda.ipynb) | Các cột có kiểu, phân phối, tương quan và mẫu hình thiếu như thế nào? |
-| [02. Điền giá trị thiếu](02_preprocessing.ipynb) | Phương án nào khôi phục tốt nhất cùng tập ô quan sát đã che? |
+| [02. Điền giá trị thiếu](02_preprocessing.ipynb) | Sai số khôi phục thay đổi thế nào qua ba mặt nạ gần 10%? |
 | [03. Ngoại lai](03_outliers.ipynb) | Những dòng nào được gắn cờ và giả định loại chúng sẽ đổi dữ liệu ra sao? |
-| [04. Co giãn đặc trưng](04_scaling.ipynb) | Mỗi phép biến đổi tác động thế nào lên thang đo và hình dạng? |
+| [04. Co giãn đặc trưng](04_scaling.ipynb) | Năm phép co giãn đổi hình dạng của 69 biến số thế nào? |
 | [05. Mã hóa biến phân loại](05_encoding.ipynb) | Năm cách mã hóa khác nhau ra sao về kích thước, mức mới và VIF? |
 | [06. Lựa chọn đặc trưng và giảm chiều](06_feature_selection.ipynb) | Rút gọn có cải thiện F1 qua năm fold ZIP? PCA, t-SNE và UMAP bảo toàn láng giềng đến đâu? |
 | [07. Mất cân bằng lớp](07_class_imbalance.ipynb) | Lấy mẫu lại trong phần huấn luyện thay đổi F1, AUC và Brier thế nào? |
@@ -22,7 +22,7 @@ Tập huấn luyện WiDS Datathon 2024 Challenge #1 có 12.906 dòng, 83 cột,
 |---|---:|---:|---:|---:|---|
 | Huấn luyện | 8.173 | 443 | 3.064 | 5.109 | Khớp các phép biến đổi và kiểm định chéo |
 | Xác thực cho điền thiếu | 2.081 | 148 | 778 | 1.303 | Chấm khôi phục trên các ô đã che |
-| Dự trữ | 2.652 | 148 | 1.004 | 1.648 | Chấm một lần cấu hình đã khóa ở chương 07 |
+| Dự trữ | 2.652 | 148 | 1.004 | 1.648 | Chấm cả bốn cấu hình đã khóa ở chương 07 |
 
 `GroupShuffleSplit` dùng seed 42 và 43 để chia ba tập theo ZIP. Hai chương cuối dùng cùng năm `StratifiedGroupKFold` với seed 42 trên 8.173 dòng. Tập giữ lại được đánh giá nguyên trạng sau khi chia theo ZIP. EDA đọc toàn bộ bảng nên tập dự trữ chỉ dùng để đánh giá nội bộ sau EDA.
 

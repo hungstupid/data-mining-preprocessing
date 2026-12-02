@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from tokenizers import Tokenizer, models, trainers, pre_tokenizers, decoders
 
-from src.text_preprocessing import normalize_default
+from src.text_preprocessing import lexical_tokens, lowercase, normalize_default, unicode_nfkc
 
 
 class Stage02DefinitionTests(unittest.TestCase):
@@ -57,6 +57,11 @@ class Stage02DefinitionTests(unittest.TestCase):
         unknown,total,rate=self.functions["oov_counts"](Counter(["known","new","known","new","other"]),{"known","other"})
         self.assertEqual((unknown,total),(2,5))
         self.assertAlmostEqual(rate,.4)
+
+    def test_lowercase_benchmark_counts_distinct_case_before_transform(self):
+        text = unicode_nfkc("USB usb ＵＳＢ eBook ebook 30")
+        self.assertEqual(set(lexical_tokens(text, keep_case=True)), {"USB", "usb", "eBook", "ebook", "30"})
+        self.assertEqual(set(lexical_tokens(lowercase(text), keep_case=True)), {"usb", "ebook", "30"})
 
     def test_bpe_consumes_training_iterator_and_freezes_during_encoding(self):
         training=["common gadget common gadget"]*3

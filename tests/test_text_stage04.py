@@ -9,14 +9,15 @@ import pandas as pd
 from scipy import sparse
 
 from src.text_data import LABELS, make_text_protocol
-from src.text_representations import (fixed_text_folds, disjoint_text_fit_folds, word_vectorizer, sparse_svm_pipeline,
+from src.text_representations import (StableWordVectorizer, sparse_svm_pipeline,
     matrix_profile, paired_cosines, sample_document_pairs, balanced_subset,
     mean_word_vectors, frozen_sentence_vectors, safe_silhouette)
 
 
 class RepresentationTests(unittest.TestCase):
-    def test_outer_recipe_is_unchanged_and_duplicate_rows_do_not_shift_population(self):
-        raw=pd.DataFrame([(label,f"{label} product {i}") for label in LABELS for i in range(5)],
+    def test_group_split_keeps_the_deduplicated_population(self):
+        descriptions = ("product 0", "blue cotton fabric", "steel lamp", "decorated book", "polished oak")
+        raw=pd.DataFrame([(label,f"{label} {text}") for label in LABELS for text in descriptions],
                          columns=["label","text"],dtype="string")
         raw=pd.concat([raw,pd.DataFrame({"label":["Household"],"text":[" HOUSEHOLD  product ０ "]},dtype="string")],ignore_index=True)
         result=make_text_protocol(raw,test_size=.2,seed=42)
@@ -27,21 +28,22 @@ class RepresentationTests(unittest.TestCase):
         second=make_text_protocol(raw,test_size=.2,seed=42)
         self.assertEqual(result['train'].row_id.tolist(),second['train'].row_id.tolist())
 
-    def test_fixed_group_folds_are_reproducible_and_group_disjoint(self):
-        labels=np.array(['A']*6+['B']*6)
-        texts=[f'{c}{i}' for c in ['A','B'] for i in range(3) for _ in range(2)]
-        first,groups=fixed_text_folds(labels,texts,n_splits=3,seed=42)
-        second,_=fixed_text_folds(labels,texts,n_splits=3,seed=42)
-        uses=np.zeros(len(labels),dtype=int)
-        for (a,b),(c,d) in zip(first,second):
-            np.testing.assert_array_equal(a,c);np.testing.assert_array_equal(b,d)
-            self.assertTrue(set(groups[a]).isdisjoint(groups[b]));uses[b]+=1
-        np.testing.assert_array_equal(uses,np.ones(len(labels)))
-
     def test_word_analyzer_really_builds_ngrams_with_numbers_and_one_letter(self):
-        vectorizer=word_vectorizer(tfidf=False,max_n=3,max_features=None,min_df=1)
+        vectorizer=StableWordVectorizer(tfidf=False,max_n=3,max_features=None,min_df=1)
         vectorizer.fit(['a 3 b'])
         self.assertEqual(set(vectorizer.get_feature_names_out()),{'a','3','b','a 3','3 b','a 3 b'})
+
+    def test_cutoff_breaks_equal_frequency_by_token_for_bow_and_tfidf(self):
+        documents = ['zebra zebra zebra beta', 'zebra alpha beta', 'alpha aardvark']
+        for tfidf in (False, True):
+            for ordered in (documents, documents[::-1]):
+                vectorizer = StableWordVectorizer(tfidf=tfidf, max_features=2, min_df=2)
+                vectors = vectorizer.fit_transform(ordered)
+                np.testing.assert_array_equal(vectorizer.get_feature_names_out(), ['alpha', 'zebra'])
+                np.testing.assert_allclose(vectors.toarray(), vectorizer.transform(ordered).toarray())
+                self.assertEqual(vectorizer.transform(['beta heldout_only']).nnz, 0)
+                if tfidf:
+                    np.testing.assert_allclose(vectorizer.idf_, [1 + np.log(4/3)] * 2)
 
     def test_sparse_and_dense_profiles_count_numerical_nonzeros(self):
         dense=np.array([[1.,0.],[0.,0.]])
@@ -121,15 +123,6 @@ class RepresentationTests(unittest.TestCase):
         zeros=matrix.copy();zeros[0]=0
         self.assertEqual(safe_silhouette(zeros,[0,0,1,1])[1],'zero_vectors')
         with self.assertRaises(ValueError):safe_silhouette(matrix,[0,0,1,1],max_documents=2)
-
-    def test_post_tokenization_duplicates_are_removed_on_fit_side_for_all_variants(self):
-        folds = [(np.array([0, 1, 2]), np.array([3, 4]))]
-        base = ['usb c', 'this is 32 gb', 'independent', 'usb c', '32 gb']
-        filtered = ['usb c', '32 gb', 'independent', 'usb c', '32 gb']
-        for fitting, validation in disjoint_text_fit_folds(folds, base, filtered):
-            np.testing.assert_array_equal(fitting, [2])
-            np.testing.assert_array_equal(validation, [3, 4])
-        np.testing.assert_array_equal(folds[0][0], [0, 1, 2])
 
     def test_notebook_schema_imports_and_saved_outputs_have_no_errors(self):
         path=Path(__file__).resolve().parents[1]/'book/text/04_representations.ipynb'
