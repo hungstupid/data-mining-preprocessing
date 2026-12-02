@@ -1,154 +1,111 @@
 # Đối chiếu với đề bài
 
-Đồ án chọn dữ liệu bảng ở phần (a) và văn bản ở phần (b). Đối chiếu với commit `3dbb9cc` và hai CSV đúng SHA-256 ghi trong README. [Đề và rubric HCMUS](https://hcmus-cs-ta.github.io/lab-book/data-mining/projects/preprocessing/)
+Đồ án chọn dữ liệu bảng cho phần (a) và văn bản cho phần (b). Mỗi phần có ba dòng chấm riêng, cùng ba dòng về mã nguồn và cuốn sách. Hai CSV dùng trong bản này khớp SHA-256 ở README. [Đề và rubric HCMUS](https://hcmus-cs-ta.github.io/lab-book/data-mining/projects/preprocessing/)
+
+## Các dòng chấm chính thức
+
+| Yêu cầu | Điểm | Chương và bằng chứng | Giới hạn |
+|---|---:|---|---|
+| A · EDA thống kê, phân phối và MCAR | 10% | [Bảng 01, Kiểm định phân phối và Little](book/tabular/01_eda.ipynb). Có 69 phép kiểm theo cỡ mẫu, hai heatmap, ma trận thiếu và kiểm định ở cấp bệnh nhân và ZIP. Little tuổi–BMI cho p = 0,061127. Khối sáu biến trên 739 ZIP cho p bootstrap = 0,148. | Tham chiếu Gaussian, các mẫu hình ZIP hiếm và sự phụ thuộc địa lý giới hạn suy luận. Little có phạm vi theo từng khối. |
+| A · Phát hiện ngoại lai và mã hóa | 10% | [Bảng 03, Tỷ lệ cờ, Jaccard và KS](book/tabular/03_outliers.ipynb) có 9 cấu hình, 36 cặp và 621 giá trị D. [Bảng 05, Năm cách mã hóa và VIF](book/tabular/05_encoding.ipynb) có 454 VIF theo cột trên thiết kế đầy đủ. | D đo độ đổi phân phối. p KS danh nghĩa do mẫu lồng nhau. VIF phản ánh chính thiết kế đã điền và mã hóa. |
+| A · Lựa chọn đặc trưng kèm CV F1-score | 10% | [Bảng 06, F1 qua năm fold](book/tabular/06_feature_selection.ipynb). Có 110 lượt đánh giá với số chiều min–max và trung bình. Mốc 0,452154 với 133–136 cột. ANOVA k = 50 đạt 0,451716 với 114–117 cột. | Mẫu theo ZIP và LR cố định. Hai chiều t-SNE và UMAP dùng để đánh giá láng giềng. |
+| B · Text EDA và Zipf | 10% | [Văn bản 01, Độ dài, Mann–Whitney, TTR và Zipf](book/text/01_eda.ipynb). Có 12 kiểm định Holm và 12 phép kiểm độ nhạy, 4 word cloud tự dựng và top-50 mỗi lớp. Dốc Zipf gộp −1,17265, R² = 0,97718. | EDA dùng toàn nguồn. Độ dài, TTR và ước lượng trên hạng Zipf chịu ảnh hưởng của mô tả lặp. |
+| B · Chuẩn hóa và so sánh tokenizer bằng OOV | 10% | [Văn bản 02, Lowercase và bốn cách tách](book/text/02_normalization_tokenization.ipynb). Lowercase giảm 24,36% số loại trên train cuối. Bảng cùng đầu vào có OOV 3,4160%, 82,6086%, 0,0030% và 0%. | Đơn vị OOV khác nhau giữa từ, câu, ký tự và BPE. Quy tắc mention có thể mất tên thương hiệu. |
+| B · Vector hóa, silhouette và Sentence Transformer | 10% | [Văn bản 04, Các mục 1–9](book/text/04_representations.ipynb). BoW, ba dải TF-IDF, Word2Vec NumPy và MiniLM. Sáu biểu diễn có số chiều, độ thưa, cosine, hai silhouette, ARI và t-SNE. F1-macro giữ lại là 0,957570 và 0,937920 cho TF-IDF unigram và MiniLM. | 1.199 dòng chung khác vector 0 cho hình học. MiniLM cắt đầu vào sau 256 token con. F1 giữ lại là đánh giá nội bộ cùng nguồn. |
+| Mã sạch, có chú thích, tái sản xuất được | 10% | Phiên bản thư viện ghim trong manifest và lockfile. Runner tạo kernel mới, lưu sau khi chương chạy hết. Kiểm tra thư viện bằng AST và 71 unit test đạt. [Mã nguồn](https://github.com/hungstupid/data-mining-preprocessing/tree/main/src) · [Kiểm thử](https://github.com/hungstupid/data-mining-preprocessing/tree/main/tests) | Chạy lại cần hai CSV, tài nguyên NLTK và trọng số MiniLM đúng revision. |
+| Repo cá nhân, cấu trúc book và README đầy đủ | 10% | README ghi MSSV, nguồn dữ liệu, checksum và lệnh chạy. [README](https://github.com/hungstupid/data-mining-preprocessing#readme) · [Mục lục](book/index.md) · [Pages](https://hungstupid.github.io/data-mining-preprocessing/) | Pages hiển thị output đã lưu. Lượt tính lại từ CSV dùng runner cục bộ. |
+| Phân tích so sánh và thảo luận trong các chương | 20% | Lý thuyết và công thức đặt trước thực thi. Kết quả và nhận xét đặt cạnh bảng, hình. [Tổng kết](book/ket-luan.md) giải thích sự khác biệt giữa các chỉ số và phạm vi áp dụng. | Bằng chứng mô tả hai tập nguồn và các giao thức đã định. |
 
 ## Dữ liệu bảng
 
-Rubric chấm 10% cho EDA và kiểm định MCAR, 10% cho phát hiện ngoại lai và mã hóa, 10% cho lựa chọn đặc trưng có CV F1-score.
-
-| Yêu cầu | Notebook và mục | Thư viện và cách cài đặt | Kết quả hoặc minh chứng |
-|---|---|---|---|
-| Ít nhất 10.000 dòng, 10 thuộc tính, có biến số, biến phân loại và một cột thiếu ≥ 5% | [01 · Dữ liệu và kiểu biến](book/tabular/01_eda.ipynb) | Pandas, mã kiểm tra cấu trúc | 12.906 dòng, 83 cột. BMI thiếu 69,46%. |
-| Kiểm định phân phối theo cỡ mẫu | [01 · Kiểm định phân phối](book/tabular/01_eda.ipynb) | Shapiro–Wilk và D’Agostino–Pearson qua SciPy | 1 biến dùng $n\leq 5\,000$, 68 biến dùng $n>5\,000$. Cả 69 bác bỏ chuẩn ở mức 0,05. Bảng giữ log p-value khi giá trị trả về bị tràn dưới. |
-| Pearson, Spearman, cặp tương quan mạnh | [01 · Tương quan đa biến](book/tabular/01_eda.ipynb) | Pandas, Seaborn | Hai heatmap và 17 cặp mạnh. Thảo luận cụm biến khu vực và đề xuất kiểm tra VIF. |
-| Ma trận thiếu, Little’s MCAR, MCAR/MAR/MNAR | [01 · Thiếu dữ liệu và kiểm định Little](book/tabular/01_eda.ipynb) | Missingno vẽ ma trận. EM, Little và bootstrap tham số tự cài bằng NumPy. SciPy cho tham chiếu χ². | Tuổi–BMI có $p=0{,}061127$ và khoảng chênh tuổi theo ZIP [−0,059, +0,990] năm. Sáu biến trên 739 ZIP có $D^2=15{,}197417$, $df=11$, $p_{\mathrm{boot}}=0{,}148$. Bộ 67 biến khu vực có hạng 65 trên hồ sơ ZIP đủ quan sát. |
-| Mean, median, mode, kNN 3/5/10 và MICE với mask MCAR 10%, RMSE | [02 · Điền khuyết](book/tabular/02_preprocessing.ipynb) | Scikit-learn. Tự sinh mask và tính RMSE/NRMSE | Cùng 14.181 ô quan sát được che trong tập xác thực. Macro NRMSE thấp nhất là 0,676330 với kNN10. MICE có ba bộ điền hậu nghiệm, lấy trung bình sai số của từng bộ. |
-| IQR, Z-score, Isolation Forest 0,01/0,05/0,10, LOF 10/20/50, DBSCAN | [03 · Ngoại lai và tác động phân phối](book/tabular/03_outliers.ipynb) | NumPy, Pandas cho quy tắc và Jaccard. API scikit-learn cho ba mô hình. SciPy cho KS | Chín bộ cờ, 36 cặp Jaccard, 621 phép so sánh KS. IQR gắn cờ 60,60%. DBSCAN có 16 cụm và 291 điểm nhiễu. KS được đọc theo D và p-value danh nghĩa do mẫu lồng nhau. |
-| Min-Max, Z-score, Robust, Quantile, violin và Levene | [04 · Co giãn](book/tabular/04_scaling.ipynb) | API scikit-learn và SciPy. Matplotlib, Seaborn cho hình | So sánh uniform và normal. W Levene của BMI là 4,285635 với gốc và các phép affine. Quantile đổi hình dạng, khoảng cách và phần đuôi. |
-| One-Hot, Ordinal, Target OOF, Binary trên biến trên 20 mức, Frequency và VIF | [05 · Mã hóa](book/tabular/05_encoding.ipynb) | One-Hot và Ordinal qua scikit-learn. Tự cài ba mã nâng cao và VIF | Dùng 5 fold theo ZIP, có 0 ZIP giao nhau trong Target OOF. Bang có 46 mức quan sát, mã nhị phân 6 bit. Thiết kế từ 67 cột One-Hot xuống 27 cột Binary kết hợp. VIF dùng cùng 6 cột số làm mốc và SVD kiểm tra hạng toàn thiết kế. |
-| ANOVA, Chi-square, MI, RF, GB, RFE và đồ thị F1 theo số cột | [06 · CV và lựa chọn đặc trưng](book/tabular/06_feature_selection.ipynb) | API scikit-learn, chuẩn hóa, bộ chọn và LR khớp từng fold ZIP | 22 cấu hình và 110 lượt chấm. F1-macro mốc 0,452154. ANOVA k=50 là cấu hình rút gọn tốt nhất, đạt 0,451716. |
-| PCA, t-SNE và UMAP | [06 · Trực quan hóa giảm chiều](book/tabular/06_feature_selection.ipynb) | PCA, t-SNE và trustworthiness qua scikit-learn. UMAP tự cài với NumPy và đồ thị SciPy CSR | Cùng 2.000 dòng khớp và chấm từ 50 PC, trustworthiness k=10 của PCA, t-SNE và UMAP là 0,91591, 0,99349 và 0,98662. Chạy riêng UMAP trên 8.173 dòng cho 158.976 cạnh và 42 thành phần liên thông. |
-| Nâng cao · SMOTE, ADASYN, RUS, Precision, Recall, Macro-F1, AUC-ROC | [07 · Mất cân bằng lớp](book/tabular/07_class_imbalance.ipynb) | Imbalanced-learn lấy mẫu lại trong pipeline huấn luyện. Scikit-learn cho LR và chỉ số | So sánh trên fold nguyên tỷ lệ lớp. RUS tăng F1 CV từ 0,426654 lên 0,509298, AUC giảm từ 0,533587 xuống 0,528749. Trên 2.652 dòng dự trữ, RUS đạt F1 0,500629 và AUC 0,529792. |
-
-MICE dùng `IterativeImputer(sample_posterior=True)` với Bayesian Ridge và ba seed. Chương đo khả năng khôi phục giá trị của từng bộ điền. Suy luận gộp theo Rubin nằm ngoài mục tiêu đo RMSE. Tổng cộng 912 dự đoán của các biến tỷ lệ vượt miền [0, 100] qua ba bộ điền. [Điền khuyết WiDS](book/tabular/02_preprocessing.ipynb)
+| Yêu cầu | Vị trí | Bằng chứng và giới hạn |
+|---|---|---|
+| Từ 10.000 dòng, 10 thuộc tính, gồm biến số, biến phân loại và cột thiếu ít nhất 5% | [01 · Dữ liệu và kiểu biến](book/tabular/01_eda.ipynb) | 12.906 dòng, 83 cột. BMI thiếu 8.965 dòng (69,46%). |
+| Kiểm định phân phối và tương quan | [01 · Kiểm định phân phối, Pearson và Spearman](book/tabular/01_eda.ipynb) | Shapiro–Wilk cho BMI và D’Agostino–Pearson cho 68 biến còn lại. Cả 69 bác bỏ chuẩn ở mức danh nghĩa 0,05. Có 17 cặp với trị tuyệt đối của hệ số lớn hơn 0,9 theo ít nhất một thước đo. |
+| Ma trận thiếu, Little và cơ chế thiếu | [01 · Little theo bệnh nhân và theo ZIP3](book/tabular/01_eda.ipynb) | Tuổi–BMI trên 12.906 bản ghi cho D² = 3,506534, df = 1. Chênh tuổi là +0,477 năm, KTC bootstrap theo ZIP [−0,059, +0,990]. Little sáu biến khu vực cho D² = 15,197417, df = 11. Bảng cơ chế gồm BMI, chủng tộc, bảo hiểm, điều trị, địa lý, không khí và nhà ở. |
+| Độ nhạy của Little | [01 · Độ nhạy theo khối biến khu vực](book/tabular/01_eda.ipynb) | Không khí + mật độ có p bootstrap Holm 0,602. Nhà ở, nguồn lực + PM25 có p bootstrap Holm 0,004. Khối gốc không khí thiếu toàn bộ ở 6 ZIP, khối nhà ở ở 1 ZIP. Khối 67 biến có hạng 65 trên 731 ZIP đầy đủ. Mô phỏng 499 lượt với mặt nạ quan sát, nên p chưa hiệu chỉnh nhỏ nhất có thể là 0,002. |
+| Điền mean, median, mode, kNN 3/5/10 và MICE | [02 · Ba mặt nạ và kết quả theo biến](book/tabular/02_preprocessing.ipynb) | Seed 2024, 2025, 2026. Mỗi seed chấm cùng 14.181 ô quan sát che cho cả bảy cấu hình. kNN10 dẫn đầu Macro NRMSE với 0,678161 ± 0,011628. MICE dẫn đầu RMSE gộp với 12.437,417884 ± 124,063701 và có 2.537/58 lượt dự đoán vượt miền ở ô che/thiếu tự nhiên. kNN3 và kNN5 đổi thứ hạng RMSE gộp ở seed 2025. Mean tốt nhất cho BMI qua ba seed. Sai số dùng giá trị quan sát che nhân tạo. |
+| IQR, Z-score, Isolation Forest 0,01/0,05/0,10, LOF 10/20/50, DBSCAN | [03 · Cờ ngoại lai, Jaccard và KS](book/tabular/03_outliers.ipynb) | IQR gắn cờ 60,60%. DBSCAN có 16 cụm và 291 điểm nhiễu. D lớn nhất 0,243606 ở tỷ lệ học dưới trung học khi lọc theo IQR. Mẫu sau lọc lồng trong mẫu gốc và các ZIP có thể lặp. Giữ toàn bộ dòng, lưu cờ. |
+| Min-Max, Z-score, Robust, Quantile, violin và Levene | [04 · Kết quả và Mở rộng](book/tabular/04_scaling.ipynb) | Violin 69 biến ở sáu dạng gồm mốc gốc, phân vị đều và phân vị chuẩn. Sáu biến đại diện ở phần chính, 63 biến ở mục mở rộng. W Levene là 4,285635 cho BMI gốc và ba phép affine, 3,82537 và 3,87785 cho hai ánh xạ phân vị. Minh họa 1.323/1.208 BMI quan sát theo nhóm tuổi. |
+| One-Hot, Ordinal, Target OOF, Binary trên trường trên 20 mức, Frequency và VIF | [05 · Các phương pháp và VIF theo cột](book/tabular/05_encoding.ipynb) | Bang có 46 mức, mã 6 bit. Có 0 ZIP giao nhau trong 5 fold Target OOF. One-Hot có 136 cột ghép và 55 VIF vô hạn. Binary kết hợp có 96 cột ghép và 12 VIF vô hạn. Ba thiết kế còn lại mỗi thiết kế có 74 cột. Số cột hằng bằng 0 theo dữ liệu thực tế. Bảng riêng giữ phạm vi sáu biến để đối chiếu. |
+| ANOVA, Chi-square, MI, RF, GB, RFE, PCA | [06 · F1 và số cột](book/tabular/06_feature_selection.ipynb) | 22 cấu hình cùng năm fold ZIP. Scaler, điền và bộ chọn học trong phần khớp. PCA giữ 99% phương sai tạo 86–87 chiều qua fold, đạt F1-macro 0,433910. |
+| PCA, t-SNE và UMAP trực quan hóa | [06 · Chiếu hai chiều](book/tabular/06_feature_selection.ipynb) | Khớp và chấm cùng 2.000 dòng, đầu vào 50 PC. Trustworthiness k = 10 lần lượt 0,91591, 0,99349 và 0,98662. UMAP toàn train cho 42 thành phần liên thông và trustworthiness 0,87393 trên mẫu hiển thị. |
+| Nâng cao · SMOTE, ADASYN, RUS và mốc | [07 · Cấu hình khóa theo CV và tập dự trữ](book/tabular/07_class_imbalance.ipynb) | Bốn pipeline huấn luyện theo ZIP, giữ nguyên tập dự trữ 2.652 dòng. Bảng có Precision, Recall, F1-macro, ROC-AUC và chỉ số từng lớp. RUS được chọn bằng CV (0,509298). ADASYN có F1 giữ lại 0,501525, RUS 0,500629. Quyết định theo CV giữ nguyên. |
 
 (van-ban)=
 ## Văn bản
 
-Rubric chấm 10% cho EDA và Zipf, 10% cho chuẩn hóa và so sánh OOV của các bộ tách, 10% cho vector hóa có silhouette và Sentence Transformer.
-
-| Yêu cầu | Notebook và mục | Thư viện và cách cài đặt | Kết quả hoặc minh chứng |
-|---|---|---|---|
-| Ít nhất 10.000 mẫu và 2 nhãn, kiểm tra trùng và xung đột | [01 · Dữ liệu và trùng chuỗi](book/text/01_eda.ipynb), [02 · Tái dựng tập](book/text/02_normalization_tokenization.ipynb) | Pandas, chuẩn tắc và quy tắc lọc tự cài, chia phân tầng scikit-learn | 50.425 dòng, 4 nhãn, 1 mô tả thiếu, 0 nhóm xung đột. Sau lọc còn 27.752, chia 22.201/5.551 với seed 42. |
-| Phân phối độ dài theo lớp và Mann–Whitney U | [01 · Độ dài văn bản](book/text/01_eda.ipynb) | Matplotlib, Seaborn, SciPy và hiệu chỉnh Holm qua Statsmodels | Số từ và ký tự, 12 phép kiểm chính và 12 kiểm tra độ nhạy sau bỏ trùng chính xác, kèm cỡ ảnh hưởng. |
-| Đám mây từ, bảng top-50, TTR và phân phối Zipf | [01 · Từ thường gặp, TTR và Zipf](book/text/01_eda.ipynb) | Đếm và bố trí từ tự cài với thư viện chuẩn, NumPy và renderer Matplotlib | 150 từ hiển thị ở mỗi lớp, 0 từ hết vị trí. Giữ bảng top-50 từng lớp. TTR gộp 0,013776. Dốc Zipf gộp −1,17265 với $R^2=0{,}97718$. |
-| Chuẩn hóa và biến động từ vựng, độ dài ở mỗi bước | [02 · Thay đổi từng bước](book/text/02_normalization_tokenization.ipynb) | Tự cài bằng thư viện chuẩn Python, thống kê bằng Pandas và NumPy | NFKC, chữ thường, thẻ và thực thể HTML, URL, mention, hashtag, ký hiệu, số, khoảng trắng. Bỏ thân hashtag chủ đề, giữ tham chiếu dạng số và mã có nhãn rõ. So với chỉ bỏ dấu, 44 mô tả thay đổi. |
-| Word, sentence, character, byte-level BPE, OOV và độ dài | [02 · So sánh bộ tách](book/text/02_normalization_tokenization.ipynb) | NLTK, ký tự Python, Hugging Face Tokenizers cho BPE | OOV theo lượt lần lượt 3,0714%, 75,6723%, 0,0029% và 0%. BPE có 8.000 mục và đủ 256 byte nên mã hóa được ký tự mới. Hai tập đầu vào chung có 0 chuỗi trùng nhau. |
-| Stopwords, giảm từ vựng, MI và Naive Bayes | [03 · Các mục A1–A3](book/text/03_stopwords_morphology.ipynb) | Danh sách NLTK, tự tính MI nhị phân, scikit-learn cho Naive Bayes | 72.288 → 72.108 loại. MI trung bình 0,00041232 → 0,00039881 nat. F1-macro 0,936582 → 0,939004 khi bỏ từ dừng. |
-| Porter, Snowball, WordNet, tỷ lệ va chạm và LR năm fold | [03 · Các mục B1–B2](book/text/03_stopwords_morphology.ipynb) | NLTK, tự tính tỷ lệ va chạm, scikit-learn cho TF-IDF và LR | Tỷ lệ loại token tham gia va chạm lần lượt 31,5350%, 31,5806%, 14,8835%. Snowball đạt F1-macro 0,947231 so với mốc 0,945453. |
-| BoW, TF-IDF theo n-gram và Word2Vec huấn luyện trên dữ liệu | [04 · Các mục 1–4](book/text/04_representations.ipynb) | Scikit-learn cho BoW unigram và TF-IDF 1, 1–2, 1–3. CBOW tự cài NumPy | Cùng 22.201 dòng. Word2Vec có 100 chiều, 40.877 từ, 1 vector 0. Bảng in kích thước, độ thưa và loss từng epoch. |
-| Cosine cùng/khác lớp, silhouette và t-SNE | [04 · Các mục 5–7](book/text/04_representations.ipynb) | NumPy, SciPy và scikit-learn | 2.400 cặp cùng lớp, 2.400 cặp khác lớp và 1.200 dòng chung. Silhouette trong không gian gốc, sáu hình t-SNE trên cùng dòng. |
-| Nâng cao · Sentence Transformer, K-Means và Linear SVM | [04 · Các mục 3, 6, 8 và 9](book/text/04_representations.ipynb) | Sentence Transformers và PyTorch CPU cho MiniLM đóng băng. K-Means và LinearSVC qua scikit-learn | Cùng các dòng so sánh và năm tập xác thực. Trọng số ghim revision. Sau khi lọc train theo nội dung giữ lại, F1-macro trên 5.551 mô tả đạt 0,955181 với TF-IDF unigram và 0,939364 với MiniLM. Có F1 từng lớp và khoảng bootstrap theo nhóm. |
-
-Dạng đầu vào dùng cho OOV có 0 chuỗi trùng giữa hai tập. Dạng token mô hình có 13 chuỗi trùng trước lọc. CV giữ nguyên dấu vân tay của năm tập xác thực. Đồ thị có 885 nhóm gần trùng nhiều dòng trong phần 80%. Loại 3.440 lượt dòng khớp cho Naive Bayes và 3.423 cho Logistic Regression, gồm nhóm Jaccard và đối chiếu chính xác sau phép biến đổi. Linear SVM bỏ 3.423 lượt trong CV.
-
-Trước khi khớp, đối chiếu nội dung 5.551 mô tả giữ lại với train, phát hiện 2.950 cặp gần trùng có 856 dòng train tham gia. Sau khi loại toàn bộ thành phần train có cặp trực tiếp và các dòng trùng chuỗi token, còn 21.276 dòng để khớp cả hai mô hình, tức loại 925 dòng. Nhãn giữ lại được dùng sau dự đoán để chấm điểm, tính khoảng bootstrap và xác định 73 cặp gần trùng khác nhãn. EDA đã dùng nhãn toàn nguồn, và quy trình dựng phép chia dùng nhãn để kiểm tra xung đột và phân tầng. Kết quả phản ánh đánh giá nội bộ với train được lọc theo nội dung giữ lại. [Chuẩn hóa](book/text/02_normalization_tokenization.ipynb) · [Từ dừng và hình thái](book/text/03_stopwords_morphology.ipynb) · [Biểu diễn](book/text/04_representations.ipynb)
-
-## Mã tự triển khai
-
-| Phương pháp | Phần tự cài và vị trí | Kiểm chứng |
+| Yêu cầu | Vị trí | Bằng chứng và giới hạn |
 |---|---|---|
-| Little’s MCAR | `src/little_mcar.py` ước lượng trung bình, hiệp phương sai Gaussian bằng EM và hiệu chuẩn bằng bootstrap tham số | Đối chiếu công thức tuổi–BMI, kiểm thử mặt nạ và xác suất đuôi bootstrap. |
-| Target Encoding | `group_target_oof` trong [Tabular 05](book/tabular/05_encoding.ipynb), đếm và làm trơn theo prior chỉ của phần khớp | ZIP rời giữa fold, kiểm thử đổi nhãn phía giữ lại. |
-| Binary Encoding | `fit_binary_category` và `transform_binary_category` trong [Tabular 05](book/tabular/05_encoding.ipynb), ánh xạ mức và tách bit | Mã riêng cho mức thiếu và mức mới. Bang dùng 6 bit. |
-| Frequency Encoding | Ô Frequency trong [Tabular 05](book/tabular/05_encoding.ipynb), thống kê tần suất khớp trên train và ánh xạ | Tổng tần suất mỗi trường bằng 1. Bang có 47 mức kể cả thiếu, tương ứng 40 giá trị tần suất. |
-| VIF | `encoding_vif` trong [Tabular 05](book/tabular/05_encoding.ipynb), hồi quy phụ có chặn với NumPy | Phân biệt cột hằng, phụ thuộc gần hoàn hảo và VIF hữu hạn. Kiểm thử ma trận biết trước. |
-| Word2Vec CBOW | `src/word2vec.py` và pooling trong `src/text_representations.py` | Sai phân hữu hạn hai ma trận, chỉ số lặp, phân phối âm điều kiện, seed, loss và OOV. |
-| Đám mây từ | `src/word_cloud.py`, cỡ chữ theo tần suất, xoắn ốc có seed và kiểm tra khung bao | Đo lại khung bao glyph, kiểm thử độ tái lập, chồng lấn, hết vị trí và đầu vào rỗng. |
-| UMAP | `src/umap.py`, membership cục bộ, hợp mờ, khởi tạo và tối ưu tọa độ | Đồ thị thưa đối xứng, trọng số hợp lệ, seed và trustworthiness trên Swiss roll. |
-| Phát hiện gần trùng | `src/text_duplicates.py`, lọc ứng viên bằng chỉ mục chuỗi con và tính chính xác Jaccard. SciPy tìm thành phần liên thông. | Đối chiếu phép tìm với duyệt mọi cặp trên mẫu kiểm thử, gồm chuỗi mới và ngưỡng đúng 0,90. |
+| Ít nhất 10.000 mẫu, hai nhãn, kiểm tra trùng và mâu thuẫn | [01 · Dữ liệu và trùng](book/text/01_eda.ipynb), [02 · Họ văn bản](book/text/02_normalization_tokenization.ipynb) | 50.425 dòng, 4 nhãn, 1 mô tả thiếu, 0 khóa chuẩn tắc mâu thuẫn. Sau lọc còn 27.752 mô tả và 25.660 họ, gồm 34 họ nhiều nhãn. Nhóm Jaccard giữ nhãn gốc. |
+| Độ dài và Mann–Whitney U | [01 · Độ dài](book/text/01_eda.ipynb) | Hai chỉ số, tất cả cặp nhãn, hiệu chỉnh Holm và cỡ ảnh hưởng. Clothing & Accessories ngắn hơn Electronics 43 từ theo trung vị, 41 từ sau bỏ trùng chính xác. |
+| Word cloud, top-50, TTR, Zipf | [01 · Từ thường gặp, TTR và Zipf](book/text/01_eda.ipynb) | 150 từ vẽ được mỗi lớp, bảng top-50 mỗi lớp. TTR gộp 0,013776. Khớp Zipf hạng 10–10.000, đối chiếu sau bỏ trùng. |
+| Chuẩn hóa theo từng bước, thay đổi từ vựng và độ dài | [02 · Tác động từng bước và Lowercase](book/text/02_normalization_tokenization.ipynb) | NFKC, chữ thường, HTML, URL, mention, hashtag, ký hiệu, số và khoảng trắng. Từ vựng phân biệt hoa thường giảm 96.173 → 72.742 sau lowercase. Chia theo dòng cũ tái lập đúng 96.377 → 72.801 (24,46%). Bỏ thân hashtag đổi 49 mô tả so với chỉ bỏ dấu trên train mới. |
+| Bốn tokenizer, OOV và độ dài | [02 · Bốn cách tách token](book/text/02_normalization_tokenization.ipynb) | NLTK word và Punkt, ký tự, BPE byte-level 8.000 mục. OOV BPE 0% nhờ bảng byte, trung bình 182,25 token. Từ vựng và BPE học trên train. |
+| Từ dừng, MI và Naive Bayes | [03 · A1–A3](book/text/03_stopwords_morphology.ipynb) | 72.215 → 72.034 loại. MI trung bình 0,00041289 → 0,00039922 nat, F1-macro Naive Bayes 0,937217 → 0,939161. Một fold giảm điểm. MI trung bình phụ thuộc tập từ lấy trung bình. |
+| Porter, Snowball, WordNet, va chạm và Logistic Regression | [03 · B1–B2](book/text/03_stopwords_morphology.ipynb) | Va chạm 31,6292%, 31,7012%, 14,9166%. WordNet đạt F1-macro CV 0,946560, mốc 0,946079. Chênh 0,000481 nhỏ so với độ lệch chuẩn giữa fold. |
+| BoW, TF-IDF theo n-gram và Word2Vec | [04 · Mục 1–4](book/text/04_representations.ipynb) | TF-IDF xếp theo tần suất giảm dần và token tăng dần sau `min_df`, giữ tối đa 30.000 loại trên phần khớp. Kiểm thử tình huống đồng hạng tại ngưỡng. Word2Vec 22.220 × 100, 40.736 từ, 2 vector 0, loss 3,000642 → 1,654454. |
+| Cosine, silhouette và t-SNE | [04 · Mục 5–7](book/text/04_representations.ipynb) | 2.400 cặp cùng lớp, 2.400 cặp khác lớp. Sau khi lấy mẫu 1.200 dòng phân tầng, dùng chung 1.199 dòng khác vector 0. Tách riêng silhouette theo nhãn, silhouette theo K-Means và ARI. |
+| Nâng cao · MiniLM, K-Means, Linear SVM | [04 · Mục 3, 6, 8–9](book/text/04_representations.ipynb) | MiniLM có silhouette cosine theo nhãn/cụm 0,08320/0,10225, ARI 0,71748. TF-IDF unigram có 0,00985/0,00857 và ARI 0,25979. F1-macro trên cùng 5.532 dòng là 0,957570 và 0,937920 cho TF-IDF unigram và MiniLM. Khoảng bootstrap theo họ cho MiniLM trừ TF-IDF là [−0,025784, −0,013905]. |
+
+### Ranh giới huấn luyện và đối chiếu lịch sử
+
+Dựng họ trước khi chia từ 8.975 cặp Jaccard ≥ 0,90 trên chuỗi con 5 ký tự của đầu vào mô hình và các đẳng thức chuỗi trong từng dạng xử lý. Cố định seed 42, chọn lần chia 95 trong 128 lần theo độ gần tỷ lệ đích mỗi nhãn và tổng số dòng. Train có 22.220 dòng và tập giữ lại có 5.532 dòng (19,93%). Tỷ lệ giữ lại theo từng nhãn nằm trong 19,76–20,16%. Cả ranh giới giữ lại và năm fold có 0 giao theo mã dòng, họ và các chuỗi thực tế. Hàm `row_fingerprint` băm mã dòng đã sắp theo int64 little-endian. [Chia nhóm và kiểm tra giao](book/text/02_normalization_tokenization.ipynb) · [Dấu vân tay fold](book/text/03_stopwords_morphology.ipynb)
+
+| Tập | SHA-256 |
+|---|---|
+| Train | `874c4b8beabd473b12ac8a7c27fe01ff23ce8b4054c85c1d97d9bf59c47f8dfe` |
+| Giữ lại | `0414e99a07065f015cd4033580a32f642af89a0da02a6b046b0b5b4a9dbe3269` |
+
+| Chỉ số | PR #3 (`628abe5`) | Bản chia theo họ |
+|---|---:|---:|
+| F1-macro CV · BoW | 0,952398 | 0,950449 |
+| F1-macro CV · TF-IDF 1 | 0,956214 | 0,955598 |
+| F1-macro CV · TF-IDF 1–2 | 0,954475 | 0,953781 |
+| F1-macro CV · TF-IDF 1–3 | 0,953356 | 0,952192 |
+| F1-macro CV · MiniLM | 0,937174 | 0,936912 |
+| F1-macro CV · LR giữ hình thái | 0,945453 | 0,946079 |
+| F1-macro CV · LR Porter | 0,946809 | 0,945722 |
+| F1-macro CV · LR Snowball | 0,947231 | 0,946249 |
+| F1-macro CV · LR WordNet danh từ | 0,947142 | 0,946560 |
+| F1-macro giữ lại · TF-IDF 1 | 0,955181 | 0,957570 |
+| F1-macro giữ lại · MiniLM | 0,939364 | 0,937920 |
+| Word2Vec · Silhouette cosine theo nhãn / cụm | 0,23751 / 0,29460 | 0,20711 / 0,27358 |
+| Word2Vec · ARI | 0,46892 | 0,44062 |
+| MiniLM · ARI | 0,72719 | 0,71748 |
+
+Các cột lịch sử dùng những lần chia và tập con hình học khác nhau. Dải TF-IDF chọn bằng CV, rồi khớp toàn bộ train trước khi chấm. Kết quả chịu ảnh hưởng đồng thời từ thành viên tập, cách kiểm soát trùng và phá hòa từ vựng. Các biến thể dưới ngưỡng Jaccard vẫn có thể xuất hiện hai phía. [Đầu ra lịch sử](https://github.com/hungstupid/data-mining-preprocessing/blob/628abe576db4bd358b9e919a274771c3f452b5f1/RUBRIC_AUDIT.md) · [Biểu diễn văn bản](book/text/04_representations.ipynb)
 
 (library-policy)=
-## Phụ thuộc trước và sau
+## Thư viện và mã tự triển khai
 
-| Thành phần | Baseline `3dbb9cc` | Bản audit |
-|---|---|---|
-| CBOW | Gensim từ fork GitHub | Mã NumPy trong `src/word2vec.py` |
-| Đám mây từ | Gói `wordcloud` 1.9.6 | Matplotlib renderer và NumPy |
-| `smart_open` | Phụ thuộc của CBOW qua gói cũ | Bỏ khỏi môi trường và lockfile |
-| `threadpoolctl` | Ghim trong lock, dùng trực tiếp để giới hạn luồng | Ghi rõ trong manifest với cùng phiên bản. Scikit-learn cũng yêu cầu gói này. |
-| `transformers` | MiniLM và một import trực tiếp để đổi hiển thị tiến độ | Giữ phiên bản gián tiếp cho Sentence Transformers. Bỏ import đổi hiển thị. |
-| `huggingface_hub` | Tải trọng số đúng revision | Giữ tải và kiểm tra tệp model. Ghi rõ cùng phiên bản 2.4.0 trong manifest. |
-| IPython và nbformat | Công cụ khớp phiên bản gián tiếp | Ghim phiên bản hiện có trong manifest vì được gọi trực tiếp để trình bày, chạy hoặc kiểm thử. |
-| Tổng số mục | 21 trực tiếp, 158 mục lockfile | 23 trực tiếp, 155 mục lockfile. Các gói còn lại giữ phiên bản. |
-
-`scripts/check_library_compliance.py` đọc AST của mọi tệp Python trong `src/`, `tests/` và `scripts/`, cùng 157 ô code của 11 notebook. Kiểm tra cả alias, lời gọi import động thông dụng và hai tệp phụ thuộc. Kaggle CLI được gọi để tải CSV. Hugging Face Hub tải trọng số. BPE và Sentence Transformers dùng đúng mục Văn bản. Notebook, build, giới hạn luồng và bộ kiểm thử có các phụ thuộc chạy riêng theo chức năng.
-
-## Chất lượng mã nguồn và báo cáo
-
-| Yêu cầu | Minh chứng |
+| Thành phần | Cách triển khai và kiểm chứng |
 |---|---|
-| Mã sạch và tái lập (10%) | Các hàm thuật toán có unit test và đối chiếu số. `scripts/run_notebooks.py` tạo kernel mới, xóa output cũ trước khi chạy và kiểm tra lỗi trước khi lưu. |
-| Repo cá nhân, mục lục và README (10%) | [README](https://github.com/hungstupid/data-mining-preprocessing#c%C3%A0i-%C4%91%E1%BA%B7t-%C4%91%E1%BB%83-t%C3%A1i-l%E1%BA%ADp) ghi MSSV, hai nguồn dữ liệu, SHA-256 và cách dựng. `myst.yml` khai báo 11 chương. CI kiểm tra thư viện, chạy unit test, dựng HTML từ output đã lưu và xuất bản từ `main`. |
-| Phân tích, đối chiếu và thảo luận (20%) | Các chương dùng công thức, bảng và hình có diễn giải. [Tổng kết](book/ket-luan.md) liên kết các kết luận thực nghiệm và phạm vi áp dụng. |
+| Little và bootstrap | `src/little_mcar.py` dùng NumPy cho EM và thống kê theo mẫu hình. SciPy cho xác suất đuôi χ². Kiểm tra công thức rút gọn tuổi–BMI, các mặt nạ và phân phối bootstrap. |
+| Target OOF, Binary, Frequency và VIF | Tự cài trong [Bảng 05](book/tabular/05_encoding.ipynb). Kiểm thử OOF khi thay nhãn giữ lại, bit của mức thiếu và mới, VIF chính xác và gần phụ thuộc. |
+| UMAP | `src/umap.py` tự tính đồ thị mờ và tối ưu tọa độ. Dùng các phép láng giềng, ma trận thưa và đại số đã có. Kiểm thử đối xứng, số cạnh, seed và Swiss roll. |
+| Word2Vec và word cloud | `src/word2vec.py` tự cài CBOW và gradient NumPy. `src/word_cloud.py` dùng renderer Matplotlib, bố trí và kiểm tra khung bao tự cài. Giữ kiểm thử sai phân hữu hạn và chống chồng chữ. |
+| Nhóm văn bản và TF-IDF | `src/text_duplicates.py` kiểm tra Jaccard chính xác sau lọc ứng viên. `src/text_data.py` dựng thành phần và phép chia. Bộ vector hóa trong `src/text_representations.py` chọn từ vựng theo thứ tự đã chốt rồi dùng TF-IDF scikit-learn. |
+| BPE và MiniLM | Hugging Face Tokenizers và Sentence Transformers theo mục văn bản của đề. PyTorch chạy CPU. Hugging Face Hub và Kaggle phục vụ tải trọng số hoặc CSV. |
 
-## Kết quả trước và sau
-
-Hai cột lịch sử lấy từ output đã lưu tại các commit tương ứng. Bản này giữ nguyên tệp, seed, mã dòng xác thực, cặp cosine và 1.200 dòng dùng để chiếu văn bản. Điểm CV đổi khi cả quy tắc hashtag và dữ liệu khớp được cập nhật. Mục trên tập giữ lại đo thêm khả năng phân loại sau khi tách nhóm gần trùng.
-
-| Phép đo | Baseline `3dbb9cc` | Audit `1c239f4` | Bản này |
-|---|---:|---:|---:|
-| Kích thước Word2Vec | 22.201 × 100 | 22.201 × 100 | 22.201 × 100 |
-| Từ vựng, OOV theo lượt, vector 0 | 40.880, 1,2329%, 1 | 40.880, 1,2329%, 1 | 40.877, 1,2327%, 1 |
-| Độ thưa Word2Vec | 0,000045 | 0,000045 | 0,000045 |
-| Loss CBOW trung bình epoch đầu → cuối | — | 3,002782 → 1,661534 | 3,003676 → 1,660967 |
-| Cosine cùng lớp / khác lớp | 0,55810 / 0,34296 | 0,81808 / 0,69950 | 0,81707 / 0,69807 |
-| Chênh lệch cosine cùng lớp − khác lớp | 0,21514 | 0,11858 | 0,11900 |
-| Silhouette cosine Word2Vec theo nhãn / theo cụm | 0,18767 / 0,27045 | 0,23790 / 0,29634 | 0,23751 / 0,29460 |
-| ARI K-Means Word2Vec | 0,41370 | 0,47395 | 0,46892 |
-| KL t-SNE Word2Vec, cùng 1.200 dòng | 1,06120 | 1,04647 | 1,04242 |
-| Linear SVM · BoW | 0,953122 | 0,953069 | 0,952398 |
-| Linear SVM · TF-IDF 1 | 0,957556 | 0,957573 | 0,956214 |
-| Linear SVM · TF-IDF 1–2 | 0,955508 | 0,955312 | 0,954475 |
-| Linear SVM · TF-IDF 1–3 | 0,954285 | 0,954246 | 0,953356 |
-| Linear SVM · MiniLM | 0,937778 | 0,937784 | 0,937174 |
-| Logistic Regression · mốc giữ hình thái | 0,947796 | 0,947745 | 0,945453 |
-| Logistic Regression · Porter | 0,948326 | 0,948132 | 0,946809 |
-| Logistic Regression · Snowball | 0,948839 | 0,948532 | 0,947231 |
-| Logistic Regression · WordNet danh từ | 0,948857 | 0,948751 | 0,947142 |
-| Naive Bayes · bỏ từ dừng | 0,939891 | 0,939891 | 0,939004 |
-| F1-macro mốc chọn đặc trưng WiDS | 0,452154 | 0,452154 | 0,452154 |
-| Trustworthiness UMAP khớp toàn train, chấm 2.000 dòng | — | 0,87393 | 0,87393 |
-| Trustworthiness UMAP khớp và chấm 2.000 dòng | — | — | 0,98662 |
-| Little theo ZIP, p bootstrap | — | — | 0,148 |
-| F1-macro tập giữ lại · TF-IDF 1 | — | — | 0,955181 |
-| F1-macro tập giữ lại · MiniLM | — | — | 0,939364 |
-
-Trên tập giữ lại, chênh lệch F1-macro MiniLM − TF-IDF là −0,015817 với khoảng bootstrap 95% [−0,020504, −0,010647]. Word2Vec khớp và gộp vector trong 236,0 giây. Silhouette và K-Means dùng không gian gốc. KL t-SNE mô tả phép chiếu trong từng biểu diễn. [Biểu diễn văn bản](book/text/04_representations.ipynb)
+Manifest có 23 phụ thuộc trực tiếp được ghim. Cả 155 phiên bản của lockfile khớp môi trường thực nghiệm. Script kiểm tra AST rà các import trong notebook, mã, test và manifest. Mã Word2Vec, đám mây từ và UMAP tự triển khai từ PR #3 tiếp tục được dùng.
 
 ## Nghiệm thu thực thi
 
-Môi trường Python 3.13.3 macOS arm64 cài mới từ manifest và lockfile. `pip check` đạt, 155 phiên bản khớp ảnh chụp môi trường, 70/70 kiểm thử đạt và kiểm tra thư viện bằng AST đạt. Bộ kiểm thử cũng chạy đạt trong môi trường chỉ cài nhóm phụ thuộc của CI tĩnh.
+Python 3.13.3 trên macOS arm64. Hai SHA-256 trong README khớp tệp trên máy. `pip check`, kiểm tra thư viện và 71 kiểm thử đạt. Runner chạy từng notebook trong một kernel mới bằng CSV gốc. Model MiniLM CPU dùng trọng số ghim. Bảng, hình, vector và điểm số được tính lại trong lần chạy này.
 
-Lượt thực nghiệm lưu tại `28bca78` chạy từng notebook từ kernel mới theo thứ tự dưới đây. Cả 157 ô code có số thứ tự thực thi và 0 output exception. Hai CSV, tài nguyên NLTK và trọng số MiniLM đúng revision được dùng lại ở dạng tệp gốc. Các vector, mặt nạ, mô hình, điểm số, bảng và hình đều được tính lại.
+| Notebook | Ô code | Giây |
+|---|---:|---:|
+| [Bảng 01 · EDA](book/tabular/01_eda.ipynb) | 18 | 16,0 |
+| [Bảng 02 · Điền thiếu](book/tabular/02_preprocessing.ipynb) | 16 | 101,3 |
+| [Bảng 03 · Ngoại lai](book/tabular/03_outliers.ipynb) | 15 | 10,6 |
+| [Bảng 04 · Co giãn](book/tabular/04_scaling.ipynb) | 12 | 20,9 |
+| [Bảng 05 · Mã hóa](book/tabular/05_encoding.ipynb) | 11 | 14,7 |
+| [Bảng 06 · Chọn đặc trưng](book/tabular/06_feature_selection.ipynb) | 11 | 47,8 |
+| [Bảng 07 · Mất cân bằng](book/tabular/07_class_imbalance.ipynb) | 9 | 31,5 |
+| [Văn bản 01 · EDA](book/text/01_eda.ipynb) | 18 | 17,7 |
+| [Văn bản 02 · Chuẩn hóa](book/text/02_normalization_tokenization.ipynb) | 22 | 81,8 |
+| [Văn bản 03 · Từ dừng và hình thái](book/text/03_stopwords_morphology.ipynb) | 12 | 87,8 |
+| [Văn bản 04 · Biểu diễn](book/text/04_representations.ipynb) | 15 | 628,2 |
 
-| Notebook | Ô code | Thời gian (giây) | Kết quả đã lưu |
-|---|---:|---:|---|
-| [Tabular 01 · EDA](book/tabular/01_eda.ipynb) | 17 | 10,5 | Đạt |
-| [Tabular 02 · Điền khuyết](book/tabular/02_preprocessing.ipynb) | 16 | 59,4 | Đạt |
-| [Tabular 03 · Ngoại lai](book/tabular/03_outliers.ipynb) | 15 | 9,0 | Đạt |
-| [Tabular 04 · Co giãn](book/tabular/04_scaling.ipynb) | 11 | 6,8 | Đạt |
-| [Tabular 05 · Mã hóa](book/tabular/05_encoding.ipynb) | 11 | 5,8 | Đạt |
-| [Tabular 06 · Đặc trưng](book/tabular/06_feature_selection.ipynb) | 11 | 47,7 | Đạt |
-| [Tabular 07 · Mất cân bằng](book/tabular/07_class_imbalance.ipynb) | 9 | 22,6 | Đạt |
-| [Text 01 · EDA](book/text/01_eda.ipynb) | 18 | 17,5 | Đạt |
-| [Text 02 · Chuẩn hóa và tách token](book/text/02_normalization_tokenization.ipynb) | 22 | 48,3 | Đạt |
-| [Text 03 · Từ dừng và hình thái](book/text/03_stopwords_morphology.ipynb) | 12 | 64,6 | Đạt |
-| [Text 04 · Biểu diễn](book/text/04_representations.ipynb) | 15 | 663,8 | Đạt |
-
-## Bản dựng Jupyter Book
-
-Jupyter Book 2.1.7 và Node.js 24 dựng thành công 16 trang nội dung tại tiền tố `/data-mining-preprocessing/`, kèm hai chuyển hướng cũ. Chromium tải 49 hình, hiển thị bảng kết quả và công thức KaTeX, mở đúng trang qua điều hướng và chuyển hướng đến đúng mục. Kiểm tra các đường dẫn nội bộ và tài nguyên HTTPS đã liên kết. Các trang đã sửa được kiểm tra thêm ở chiều rộng 390 px.
-
-Bản dựng tĩnh phục vụ từ đầu ra notebook đã lưu. MyST chuyển sang tải tài liệu HTML đầy đủ sau yêu cầu `.data` không có trong bản tĩnh. Hành vi này cũng xuất hiện ở bản Pages của `main`, với trang HTML vẫn trả HTTP 200. Nhánh audit được nghiệm thu bằng bản dựng cục bộ theo cùng tiền tố Pages.
-
-## Tệp thay đổi
-
-| Phạm vi | Tệp |
-|---|---|
-| Thuật toán và ranh giới huấn luyện | `src/word2vec.py`, `src/word_cloud.py`, `src/umap.py`, `src/little_mcar.py`, `src/text_preprocessing.py`, `src/text_duplicates.py`, `src/text_representations.py` |
-| Kiểm thử | `tests/test_word2vec.py`, `tests/test_word_cloud.py`, `tests/test_umap.py`, `tests/test_little_mcar.py`, `tests/test_text_duplicates.py`, `tests/test_text_stage02.py`, `tests/test_text_stage04.py` |
-| Notebook và đầu ra đã tính lại | 11 tệp `.ipynb` trong bảng nghiệm thu bên trên |
-| Phụ thuộc | `requirements.txt`, `requirements-lock.txt` |
-| Chạy lại và CI | `scripts/run_notebooks.py`, `scripts/check_library_compliance.py`, `.github/workflows/deploy.yml` |
-| Hướng dẫn và báo cáo | `README.md`, `RUBRIC_AUDIT.md`, `book/index.md`, `book/tabular/index.md`, `book/text/index.md`, `book/ket-luan.md` |
+GitHub Actions kiểm tra thư viện, unit test và dựng HTML bằng Jupyter Book 2.1.7 với Node 24 từ output notebook đã lưu. Bước deploy chạy cho `main`. Lệnh cục bộ ở README dùng runner để tính lại các output từ dữ liệu gốc. Dữ liệu thô, cache và thông tin xác thực ở ngoài Git. [Workflow Pages](https://github.com/hungstupid/data-mining-preprocessing/actions/workflows/deploy.yml)

@@ -9,12 +9,15 @@ import nbformat
 import numpy as np
 import pandas as pd
 from scipy import sparse
-from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.metrics import f1_score, accuracy_score
 from sklearn.exceptions import ConvergenceWarning
+
+from src.text_preprocessing import remove_stopwords
+from src.text_representations import StableWordVectorizer
 
 
 class Stage03DefinitionTests(unittest.TestCase):
@@ -22,7 +25,7 @@ class Stage03DefinitionTests(unittest.TestCase):
     def setUpClass(cls):
         namespace={"Counter":Counter,"defaultdict":defaultdict,"perf_counter":perf_counter,
             "warnings":warnings,"np":np,"pd":pd,"sparse":sparse,
-            "CountVectorizer":CountVectorizer,"TfidfVectorizer":TfidfVectorizer,
+            "CountVectorizer":CountVectorizer,"StableWordVectorizer":StableWordVectorizer,
             "MultinomialNB":MultinomialNB,"LogisticRegression":LogisticRegression,
             "Pipeline":Pipeline,"f1_score":f1_score,"accuracy_score":accuracy_score,
             "ConvergenceWarning":ConvergenceWarning}
@@ -34,9 +37,9 @@ class Stage03DefinitionTests(unittest.TestCase):
         cls.functions=namespace
 
     def test_whole_token_stopwords_preserve_substrings_and_codes(self):
-        result=self.functions["remove_stopwords"](["the","theatre","not","notebook","usb3","3"],{"the","not"})
+        result=remove_stopwords(["the","theatre","not","notebook","usb3","3"],{"the","not"})
         self.assertEqual(result,["theatre","notebook","usb3","3"])
-        self.assertEqual(self.functions["remove_stopwords"](["the"],{"the"}),[])
+        self.assertEqual(remove_stopwords(["the"],{"the"}),[])
 
     def test_binary_mi_known_four_class_contingencies(self):
         labels=np.repeat(["A","B","C","D"],2)

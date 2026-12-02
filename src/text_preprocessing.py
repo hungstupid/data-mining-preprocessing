@@ -1,5 +1,5 @@
 """Fixed text normalization rules shared by the E-commerce notebooks."""
-from functools import wraps
+from functools import cache, wraps
 import html
 import re
 import unicodedata
@@ -85,7 +85,9 @@ def drop_standalone_numbers(text): return STANDALONE_NUMBER_RE.sub(" ",text)
 def normalize_whitespace(text): return " ".join(text.split())
 
 LEXICAL_RE=re.compile(r"[^\W_]+(?:['’][^\W_]+)*",re.UNICODE)
-def lexical_tokens(text): return LEXICAL_RE.findall(text.lower())
+
+def lexical_tokens(text, *, keep_case=False):
+    return LEXICAL_RE.findall(text if keep_case else text.lower())
 
 def light_input(text):
     # Shared benchmark view: leave case, punctuation, handles, URLs and numbers intact.
@@ -100,3 +102,53 @@ def normalize_default(text):
                      keep_numbers, normalize_whitespace]:
         text = function(text)
     return text
+
+
+def remove_stopwords(tokens, stop_set):
+    return [token for token in tokens if token not in stop_set]
+
+
+def eligible_for_morphology(token):
+    return token.isascii() and token.isalpha()
+
+
+def load_text_morphology(data_dir):
+    """Load the same fixed English resources for grouping and the model ablations."""
+    import nltk
+    from nltk.corpus import stopwords
+    from nltk.stem import PorterStemmer, SnowballStemmer, WordNetLemmatizer
+
+    directory = str(data_dir)
+    if directory not in nltk.data.path:
+        nltk.data.path.insert(0, directory)
+    for name, probes in {
+        "stopwords": ("corpora/stopwords/", "corpora/stopwords.zip"),
+        "wordnet": ("corpora/wordnet/", "corpora/wordnet.zip"),
+    }.items():
+        for probe in probes:
+            try:
+                nltk.data.find(probe)
+                break
+            except LookupError:
+                continue
+        else:
+            nltk.download(name, download_dir=directory, quiet=True, raise_on_error=True)
+
+    @cache
+    def porter(token):
+        return porter_stemmer.stem(token) if eligible_for_morphology(token) else token
+
+    @cache
+    def snowball(token):
+        return snowball_stemmer.stem(token) if eligible_for_morphology(token) else token
+
+    @cache
+    def wordnet(token):
+        return lemmatizer.lemmatize(token, pos="n") if eligible_for_morphology(token) else token
+
+    porter_stemmer = PorterStemmer(mode=PorterStemmer.NLTK_EXTENSIONS)
+    snowball_stemmer = SnowballStemmer("english", ignore_stopwords=False)
+    lemmatizer = WordNetLemmatizer()
+    return frozenset(stopwords.words("english")), {
+        "Porter": porter, "Snowball": snowball, "WordNet noun": wordnet,
+    }

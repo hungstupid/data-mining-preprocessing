@@ -186,7 +186,12 @@ class EncodingTests(unittest.TestCase):
         np.testing.assert_allclose(self.methods["encoding_vif"](frame).VIF, 1.)
         result = self.methods["encoding_vif"](frame.assign(twice_x=2*frame.x, constant=7))
         self.assertTrue(np.isinf(result.loc[["x", "twice_x"], "VIF"]).all())
+        self.assertTrue(result.loc[["x", "twice_x"], "Phụ thuộc tuyến tính"].all())
         self.assertTrue(np.isnan(result.loc["constant", "VIF"]))
+        self.assertTrue(result.loc["constant", "Cột hằng"])
+        near = frame.assign(almost_x=frame.x + 1e-7 * frame.z).drop(columns="z")
+        near_vif = self.methods["encoding_vif"](near).VIF
+        self.assertTrue(np.isfinite(near_vif).all() and near_vif.gt(1e12).all())
         np.testing.assert_allclose(self.methods["encoding_vif"](frame*7+13).VIF, 1.)
 
 

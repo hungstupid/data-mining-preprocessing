@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.text_data import LABELS, canonical_key, duplicate_groups, make_text_protocol, read_ecommerce
+from src.text_data import (LABELS, canonical_key, duplicate_groups, grouped_text_cv,
+                           make_text_protocol, partition_overlap, read_ecommerce)
 
 
 class TextSourceTests(unittest.TestCase):
@@ -41,8 +42,37 @@ class TextSourceTests(unittest.TestCase):
 
 
 class TextProtocolTests(unittest.TestCase):
+    def test_input_equality_and_jaccard_families_precede_holdout_and_cv(self):
+        description = "aluminum adjustable ergonomic modular wireless optical keyboard personalized protector"
+        records = [
+            ("Electronics", description + " dark"),
+            ("Electronics", description + " darker"),
+            ("Household", f"<b>{description} dark</b>"),
+            ("Books", "acorns"),
+            ("Household", "the acorn"),
+            ("Household", "acorn"),
+        ]
+        records.extend((label, f"{label} unrelated item {i} category {i*i}")
+                       for label in LABELS for i in range(12))
+        raw = pd.DataFrame(records, columns=["label", "text"], dtype="string")
+        result = make_text_protocol(raw, stop_set={"the"},
+                                    morph_functions={"Fixture stemmer": lambda t: t.removesuffix("s")})
+        corpus = result["corpus"].set_index("row_id")
+        self.assertEqual(corpus.loc[[0, 1, 2], "family_id"].nunique(), 1)
+        self.assertEqual(corpus.loc[[3, 4, 5], "family_id"].nunique(), 1)
+        self.assertNotEqual(corpus.loc[0, "family_id"], corpus.loc[3, "family_id"])
+        self.assertIn((0, 1), set(zip(result["near_pairs"].reference_position,
+                                     result["near_pairs"].query_position)))
+        train, test, views = result["train"], result["test"], result["views"]
+        self.assertTrue(partition_overlap(train, test, views).eq(0).all())
+        folds, audit = grouped_text_cv(train, views)
+        _, second_audit = grouped_text_cv(train, views)
+        pd.testing.assert_frame_equal(audit, second_audit)
+        self.assertEqual(sorted(i for _, validation in folds for i in validation), list(range(len(train))))
+
     def test_conflicts_removed_whole_dedup_before_reproducible_split(self):
-        records=[(label,f"{label} product {number}") for label in LABELS for number in [1,2,3]]
+        descriptions = ("product 1", "product 2", "refurbished display panel")
+        records=[(label,f"{label} {description}") for label in LABELS for description in descriptions]
         records += [("Household","Household product 1"),("Household"," HOUSEHOLD  product ２ "),
                     ("Books","CONFLICT 3"),("Electronics"," conflict ３ "),
                     ("Books"," "),("Books",None),("invalid","valid-looking description")]

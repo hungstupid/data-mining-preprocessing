@@ -89,9 +89,19 @@ def duplicate_components(size, pairs):
     return connected_components(graph, directed=False, return_labels=True)[1]
 
 
-def document_families(documents):
-    """Return family labels and unique near-duplicate pairs for one population."""
+def document_families(documents, *, exact_views=()):
+    """Join Jaccard neighbors and equal inputs within each additional text view."""
     documents = list(documents)
     pairs = near_duplicate_pairs(documents, documents)
     pairs = pairs.loc[pairs.reference_position < pairs.query_position].reset_index(drop=True)
-    return duplicate_components(len(documents), pairs), pairs
+    positions = np.arange(len(documents))
+    edges = [pairs[["reference_position", "query_position"]]]
+    for view in exact_views:
+        keys = pd.Series(view)
+        if len(keys) != len(documents) or keys.isna().any():
+            raise ValueError("Each text view needs one string per document")
+        first = positions[~keys.duplicated().to_numpy()][pd.factorize(keys, sort=False)[0]]
+        repeated = first != positions
+        edges.append(pd.DataFrame({"reference_position": first[repeated],
+                                   "query_position": positions[repeated]}))
+    return duplicate_components(len(documents), pd.concat(edges, ignore_index=True)), pairs
