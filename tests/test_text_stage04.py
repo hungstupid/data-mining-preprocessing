@@ -9,9 +9,9 @@ import pandas as pd
 from scipy import sparse
 
 from src.text_data import LABELS, make_text_protocol
-from src.text_representations import (fixed_text_folds, word_vectorizer, sparse_svm_pipeline,
+from src.text_representations import (fixed_text_folds, disjoint_text_fit_folds, word_vectorizer, sparse_svm_pipeline,
     matrix_profile, paired_cosines, sample_document_pairs, balanced_subset,
-    mean_word_vectors, frozen_sentence_vectors, safe_silhouette, word2vec_numeric_guard)
+    mean_word_vectors, frozen_sentence_vectors, safe_silhouette)
 
 
 class RepresentationTests(unittest.TestCase):
@@ -122,10 +122,14 @@ class RepresentationTests(unittest.TestCase):
         self.assertEqual(safe_silhouette(zeros,[0,0,1,1])[1],'zero_vectors')
         with self.assertRaises(ValueError):safe_silhouette(matrix,[0,0,1,1],max_documents=2)
 
-    def test_word2vec_native_negative_one_guard_without_training_or_download(self):
-        report=word2vec_numeric_guard()
-        self.assertEqual(report['passed_cases'],4)
-        self.assertAlmostEqual(report['max_symmetry_error'],0)
+    def test_post_tokenization_duplicates_are_removed_on_fit_side_for_all_variants(self):
+        folds = [(np.array([0, 1, 2]), np.array([3, 4]))]
+        base = ['usb c', 'this is 32 gb', 'independent', 'usb c', '32 gb']
+        filtered = ['usb c', '32 gb', 'independent', 'usb c', '32 gb']
+        for fitting, validation in disjoint_text_fit_folds(folds, base, filtered):
+            np.testing.assert_array_equal(fitting, [2])
+            np.testing.assert_array_equal(validation, [3, 4])
+        np.testing.assert_array_equal(folds[0][0], [0, 1, 2])
 
     def test_notebook_schema_imports_and_saved_outputs_have_no_errors(self):
         path=Path(__file__).resolve().parents[1]/'book/text/04_representations.ipynb'
@@ -135,6 +139,7 @@ class RepresentationTests(unittest.TestCase):
         imported={node.module for node in ast.walk(tree) if isinstance(node,ast.ImportFrom)}
         self.assertIn('src.text_data',imported);self.assertIn('src.text_preprocessing',imported)
         self.assertIn('src.text_representations',imported)
+        self.assertIn('src.word2vec',imported)
         self.assertNotIn('nbclient',imported);self.assertNotIn('nbformat',imported)
         self.assertNotIn('read_pickle',source)
         self.assertFalse(any(o.output_type=='error' for c in notebook.cells for o in c.get('outputs',[])))

@@ -13,7 +13,7 @@ Tập huấn luyện WiDS Datathon 2024 Challenge #1 có 12.906 dòng, 83 cột,
 | [03. Ngoại lai](03_outliers.ipynb) | Những dòng nào được gắn cờ và giả định loại chúng sẽ đổi dữ liệu ra sao? |
 | [04. Co giãn đặc trưng](04_scaling.ipynb) | Mỗi phép biến đổi tác động thế nào lên thang đo và hình dạng? |
 | [05. Mã hóa biến phân loại](05_encoding.ipynb) | Năm cách mã hóa khác nhau ra sao về kích thước, mức mới và VIF? |
-| [06. Lựa chọn đặc trưng và giảm chiều](06_feature_selection.ipynb) | Rút gọn có cải thiện F1 trên cùng năm fold ZIP không? |
+| [06. Lựa chọn đặc trưng và giảm chiều](06_feature_selection.ipynb) | Rút gọn có cải thiện F1 qua năm fold ZIP? PCA, t-SNE và UMAP bảo toàn láng giềng đến đâu? |
 | [07. Mất cân bằng lớp](07_class_imbalance.ipynb) | Lấy mẫu lại trong phần huấn luyện thay đổi F1, AUC và Brier thế nào? |
 
 ## Giao thức đánh giá

@@ -9,25 +9,25 @@
 | Phần | Dữ liệu | Kết quả chính |
 |---|---|---|
 | A. Dữ liệu bảng | 12.906 dòng, 83 cột. [WiDS Datathon 2024 Challenge #1](https://www.kaggle.com/competitions/widsdatathon2024-challenge1/data) | kNN10 có Macro NRMSE 0,676330 trên cùng 14.181 ô che. Giữ toàn bộ dòng sau so sánh ngoại lai. |
-| B. Văn bản | 50.425 mô tả, bốn nhãn gốc. [E-commerce Text Classification](https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification) | TF-IDF unigram đạt F1-macro 0,957556 với Linear SVM. Cụm MiniLM khớp danh mục tốt hơn theo ARI. |
+| B. Văn bản | 50.425 mô tả, bốn nhãn gốc. [E-commerce Text Classification](https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification) | Sau khi dùng nội dung tập giữ lại để lọc train, Linear SVM đạt F1-macro 0,955181 với TF-IDF unigram và 0,939364 với MiniLM trên 5.551 mô tả giữ lại. |
 
 Bắt đầu ở [tổng quan phần A](book/tabular/index.md) hoặc [tổng quan phần B](book/text/index.md). [Tổng kết](book/ket-luan.md) nêu quyết định, bằng chứng và giới hạn của từng phần.
 
 ## Cài đặt để tái lập
 
-Dùng Python **3.13.3**, Git, trình biên dịch C và Node.js **24.x**. Lockfile đã được kiểm tra trên macOS arm64. Với macOS, trình biên dịch có trong Xcode Command Line Tools. Với Linux, cần compiler và header Python để dựng Gensim từ nguồn.
+Dùng Python **3.13.3**, Git và Node.js **24.x**. Môi trường thực nghiệm dùng macOS arm64. Lệnh dưới đây dùng lockfile làm ràng buộc để trình cài chỉ chọn phụ thuộc phù hợp với nền tảng.
 
 ```bash
 git clone https://github.com/hungstupid/data-mining-preprocessing.git
 cd data-mining-preprocessing
 python3.13 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-lock.txt
+python -m pip install -r requirements.txt -c requirements-lock.txt
 python -m pip check
 python -m ipykernel install --sys-prefix --name hcmus-wids --display-name "Python (HCMUS WiDS .venv)"
 ```
 
-`requirements.txt` ghi các phụ thuộc trực tiếp. `requirements-lock.txt` ghim cả các phiên bản phụ thuộc. Gensim dùng đúng commit `ecf22c266f3b8930610114c149d8991ed14e2a16` để sửa trường hợp tích vô hướng −1 bị trả thành 0 ở bản 4.4.0. Ô Word2Vec kiểm tra bản cài và kết quả số trước khi huấn luyện. Commit sửa còn nằm trong PR upstream. [Lỗi #3665](https://github.com/piskvorky/gensim/issues/3665) · [Bản sửa #3668](https://github.com/piskvorky/gensim/pull/3668)
+`requirements.txt` ghim các phụ thuộc trực tiếp. `requirements-lock.txt` là ảnh chụp `pip freeze` từ môi trường mới. Word2Vec, đám mây từ và UMAP có mã triển khai trong `src/`. BPE dùng Hugging Face Tokenizers và MiniLM dùng Sentence Transformers theo đề. [Đối chiếu thư viện và mã tự triển khai](RUBRIC_AUDIT.md#library-policy)
 
 ## Lấy dữ liệu gốc
 
@@ -60,18 +60,15 @@ Chỉ tải khi chưa có tệp gốc. SHA-256 đã xác minh là `1d44be1780bc9
 
 ## Chạy notebook và kiểm thử
 
-Mở Jupyter Lab từ thư mục repo, chọn kernel `hcmus-wids` và dùng **Restart Kernel and Run All** cho từng chương. Mỗi chương tự đọc dữ liệu nguồn. Một lượt chạy toàn bộ có thể mất hơn 10 phút trên CPU, phần biểu diễn MiniLM chiếm nhiều thời gian nhất.
+Mở Jupyter Lab từ thư mục repo, chọn kernel `hcmus-wids` và dùng **Restart Kernel and Run All**. Script dưới đây chạy lần lượt bảy chương Tabular và bốn chương Text, mỗi chương một kernel mới. Script xóa output cũ trong bản đang chạy và chỉ ghi notebook sau khi tất cả ô hoàn tất. Huấn luyện Word2Vec và mã hóa MiniLM trong chương cuối chiếm phần lớn thời gian chạy CPU.
 
 ```bash
-for notebook in book/tabular/0[1-7]_*.ipynb book/text/0[1-4]_*.ipynb; do
-  python -m nbconvert --to notebook --execute --inplace \
-    --ExecutePreprocessor.kernel_name=hcmus-wids \
-    --ExecutePreprocessor.timeout=1200 "$notebook" || exit 1
-done
+python scripts/check_library_compliance.py
+MPLBACKEND=Agg PYTHONHASHSEED=0 python scripts/run_notebooks.py
 python -m unittest discover -s tests -v
 ```
 
-Kiểm thử đơn vị dùng dữ liệu nhỏ có đáp án biết trước, kiểm tra công thức, ranh giới dữ liệu, rò rỉ và Gensim. Chạy đầy đủ cần hai CSV gốc. Các notebook tách token và hình thái dùng tài nguyên NLTK `punkt_tab`, `stopwords`, `wordnet`. Notebook tải từng tài nguyên khi thiếu. Có thể tải trước bằng lệnh sau.
+Kiểm thử đơn vị dùng dữ liệu nhỏ có đáp án biết trước, gồm kiểm tra gradient CBOW bằng sai phân hữu hạn, khung bao đám mây từ và đồ thị UMAP. Chạy đầy đủ notebook cần hai CSV gốc. Các chương tách token và hình thái tự tải tài nguyên NLTK `punkt_tab`, `stopwords`, `wordnet` khi thiếu. Có thể tải trước bằng lệnh sau.
 
 ```bash
 python -m nltk.downloader -d .cache/nltk_data punkt_tab stopwords wordnet
@@ -95,7 +92,7 @@ jupyter book build --html
 python scripts/localize_book.py
 ```
 
-Kết quả ở `_build/html/`. Script đặt ngôn ngữ trang tiếng Việt và chuyển hai đường dẫn phụ lục cũ tới phần tương ứng. GitHub Actions dùng cùng lệnh khi xuất bản từ `main`. Giữ đầu ra đã chạy trong notebook để các hình và bảng xuất hiện trong bản tĩnh.
+Kết quả ở `_build/html/`. Script đặt ngôn ngữ trang tiếng Việt và chuyển hai đường dẫn phụ lục cũ tới phần tương ứng. GitHub Actions kiểm tra import, chạy unit test và dựng bản tĩnh từ kết quả đã lưu. Bước xuất bản Pages chạy từ `main`. Dùng `scripts/run_notebooks.py` cho lượt thực nghiệm đầy đủ với dữ liệu và trọng số.
 
 | Vị trí | Nội dung |
 |---|---|
@@ -108,6 +105,6 @@ Kết quả ở `_build/html/`. Script đặt ngôn ngữ trang tiếng Việt v
 
 ## Phạm vi kết quả và công cụ
 
-Đồ án đánh giá nội bộ sau khi EDA đã khảo sát toàn bộ hai tập nguồn. Chia nhóm ZIP hạn chế chia sẻ bối cảnh địa lý giữa các fold WiDS. Nhóm theo văn bản chuẩn hóa hạn chế trùng chuỗi trong CV văn bản. Biến thể sản phẩm, thời điểm có sẵn của biến lâm sàng và tính đại diện cho nguồn khác vẫn cần xác minh.
+Đồ án đánh giá trên hai tập nguồn đã khảo sát trong EDA. WiDS chia fold theo ZIP. Phép chiếu PCA, t-SNE và UMAP dùng chung 2.000 dòng và cùng đầu vào 50 thành phần PCA. Với văn bản, nhóm gần trùng được xác định theo Jaccard trên tập chuỗi con 5 ký tự. Trong phép chấm ở chương 04, nội dung 5.551 mô tả giữ lại được dùng để lọc nhóm gần trùng ở phía huấn luyện. Từ vựng, IDF và bộ phân lớp chỉ khớp trên train đã lọc. Sau dự đoán, nhãn giữ lại dùng để chấm điểm, tính khoảng bootstrap theo nhóm và đếm các cặp khác nhãn. Khâu dựng phép chia dùng nhãn để kiểm tra xung đột và phân tầng.
 
 AI hỗ trợ rà soát, tinh gọn mã, biên tập báo cáo và kiểm thử. Notebook và mã nguồn lưu cách tính cùng kết quả để kiểm tra và chạy lại. [Quy định triển khai và nộp bài](https://hcmus-cs-ta.github.io/lab-book/data-mining/projects/preprocessing/)

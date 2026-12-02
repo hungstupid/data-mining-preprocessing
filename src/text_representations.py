@@ -1,6 +1,5 @@
 """Small, testable representation diagnostics; experiment orchestration stays in Stage 04."""
 from itertools import combinations
-import zlib
 
 import numpy as np
 import pandas as pd
@@ -24,6 +23,51 @@ def fixed_text_folds(labels, base_texts, *, n_splits=5, seed=42):
         splitter = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
         folds = list(splitter.split(np.zeros(len(labels)), labels))
     return folds, groups
+
+
+def disjoint_text_fit_folds(folds, *text_keys):
+    """Preserve validation indices and remove fitting rows duplicated in any input view.
+
+    A key can be a string or a tuple of tokens. Use the same surviving fitting
+    indices for every method in the comparison. No label or score enters the rule.
+    """
+    views = [list(keys) for keys in text_keys]
+    filtered = []
+    for fitting, validation in folds:
+        keep = np.ones(len(fitting), dtype=bool)
+        for view in views:
+            validation_keys = {view[i] for i in validation}
+            keep &= np.fromiter((view[i] not in validation_keys for i in fitting),
+                                dtype=bool, count=len(fitting))
+        filtered.append((fitting[keep], validation))
+    return filtered
+
+
+def paired_group_f1_interval(truth, baseline, candidate, group_ids, *, n_resamples=999, seed=42):
+    """Percentile interval for candidate minus baseline macro F1, resampling whole groups."""
+    truth, baseline, candidate, group_ids = map(np.asarray, (truth, baseline, candidate, group_ids))
+    if (n_resamples < 1 or truth.ndim != 1 or not len(truth)
+            or any(x.shape != truth.shape for x in (baseline, candidate, group_ids))):
+        raise ValueError("Paired scores require aligned nonempty vectors and positive resamples")
+    classes, labels = np.unique(truth, return_inverse=True)
+    if not all(np.isin(prediction, classes).all() for prediction in (baseline, candidate)):
+        raise ValueError("Predicted labels must occur in the assessment population")
+    groups, group_index = np.unique(group_ids, return_inverse=True)
+
+    # Store a confusion matrix for each group and estimator so both use the same sampled groups.
+    counts = np.zeros((len(groups), 2, len(classes), len(classes)), dtype=np.int64)
+    for j, prediction in enumerate((baseline, candidate)):
+        np.add.at(counts[:, j], (group_index, labels, classes.searchsorted(prediction)), 1)
+
+    rng = np.random.default_rng(seed)
+    weights = rng.multinomial(len(groups), np.full(len(groups), 1 / len(groups)), size=n_resamples)
+    confusion = (weights @ counts.reshape(len(groups), -1)).reshape(n_resamples, 2, len(classes), len(classes))
+    true_positive = np.diagonal(confusion, axis1=-2, axis2=-1)
+    denominator = confusion.sum(axis=-1) + confusion.sum(axis=-2)
+    class_f1 = np.divide(2 * true_positive, denominator, out=np.zeros_like(denominator, dtype=float),
+                         where=denominator != 0)
+    differences = np.diff(class_f1.mean(axis=-1), axis=1).ravel()
+    return np.quantile(differences, [.025, .975])
 
 
 def word_vectorizer(*, tfidf=True, max_n=1, max_features=30000, min_df=2):
@@ -131,12 +175,8 @@ def balanced_subset(labels, *, per_class=300, seed=42):
     return np.sort(selected)
 
 
-def stable_word_hash(word):
-    return zlib.crc32(word.encode("utf-8"))
-
-
 def mean_word_vectors(documents, vectors):
-    """Occurrence-weighted arithmetic mean of known words; all-OOV/empty stays zero."""
+    """Average known token occurrences. Report zero rows and a zero OOV rate for zero tokens."""
     output = np.zeros((len(documents), vectors.vector_size), dtype=np.float32)
     total = unknown = 0
     for i,tokens in enumerate(documents):
@@ -146,7 +186,7 @@ def mean_word_vectors(documents, vectors):
         if known:
             output[i] = np.mean([vectors[token] for token in known], axis=0)
     return output, dict(token_occurrences=total, OOV_occurrences=unknown,
-                        OOV_rate=unknown/total if total else np.nan,
+                        OOV_rate=unknown/total if total else 0.0,
                         zero_documents=int(np.count_nonzero(row_norms(output)==0)))
 
 
@@ -174,34 +214,3 @@ def safe_silhouette(matrix, labels, *, metric="cosine", max_documents=2000):
     if np.any(row_norms(matrix)==0):
         return np.nan, "zero_vectors"
     return float(silhouette_score(matrix, labels, metric=metric)), "ok"
-
-
-def word2vec_numeric_guard():
-    """Public scoring regression for gensim #3665; fail instead of accepting -1→0.
-
-    Two opposite Huffman leaves must have equal joint score when all dot-product signs
-    reverse. No training/download is needed. See upstream PR #3668 for the underlying fix.
-    """
-    from gensim.models import Word2Vec
-    largest_error = 0.0
-    cases = 0
-    for algorithm in [0, 1]:
-        for dimensions in [1, 4]:
-            model = Word2Vec(vector_size=dimensions, min_count=1, hs=1, negative=0,
-                             sg=algorithm, workers=1, window=1, seed=42)
-            documents = [["left", "right"]]
-            model.build_vocab(documents)
-            model.wv.vectors[:] = 0
-            model.wv.vectors[:, 0] = 1
-            model.syn1[:] = 0
-            neutral = model.score(documents, total_sentences=1)
-            model.syn1[:, 0] = 1
-            positive = model.score(documents, total_sentences=1)
-            model.syn1[:, 0] = -1
-            negative = model.score(documents, total_sentences=1)
-            error = float(np.max(np.abs(positive-negative)))
-            largest_error = max(largest_error, error)
-            if not np.allclose(positive, negative, atol=1e-6) or not negative[0] < neutral[0]:
-                raise RuntimeError("gensim BLAS negative-one regression failed; install the exact corrected source pin in requirements-lock.txt")
-            cases += 1
-    return dict(passed_cases=cases, max_symmetry_error=largest_error)

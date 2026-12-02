@@ -14,7 +14,7 @@
 ## Kết quả chính
 
 - Trên WiDS, kNN10 có Macro NRMSE thấp nhất (0,676330) khi khôi phục cùng 14.181 ô. Tỷ lệ gắn cờ ngoại lai và sự thay đổi thành phần ZIP ủng hộ việc giữ toàn bộ dòng. [Điền giá trị thiếu](tabular/02_preprocessing.ipynb) · [Ngoại lai](tabular/03_outliers.ipynb)
-- Với mô tả sản phẩm, TF-IDF unigram đạt F1-macro 0,957556 cao nhất trong các cách biểu diễn được chấm bằng Linear SVM. MiniLM cho các cụm khớp danh mục tốt hơn theo ARI. [Biểu diễn văn bản](text/04_representations.ipynb)
+- Sau khi dùng nội dung tập giữ lại để lọc train, F1-macro Linear SVM trên 5.551 mô tả giữ lại là 0,955181 với TF-IDF unigram và 0,939364 với MiniLM. Word2Vec tự học có 100 chiều và silhouette cosine 0,23751 theo nhãn. [Biểu diễn văn bản](text/04_representations.ipynb)
 
 ## Cách đọc và tái lập
 

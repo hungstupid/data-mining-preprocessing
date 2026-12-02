@@ -26,7 +26,7 @@ class Stage02DefinitionTests(unittest.TestCase):
     def test_missing_empty_numeric_and_markup_boundaries(self):
         f=self.functions
         for name in ["unicode_nfkc","lowercase","remove_html_tags","decode_entities","remove_urls",
-                     "remove_mentions","remove_hashtag_marker","conditional_symbols","keep_numbers",
+                     "remove_mentions","remove_hashtag_marker","remove_hashtags","conditional_symbols","keep_numbers",
                      "drop_standalone_numbers","normalize_whitespace","light_input"]:
             for missing in [None,pd.NA,np.nan]:
                 self.assertTrue(pd.isna(f[name](missing)),name)
@@ -39,7 +39,13 @@ class Stage02DefinitionTests(unittest.TestCase):
         self.assertEqual(f["light_input"]("Don't stop. Second sentence!"),"Don't stop. Second sentence!")
         self.assertEqual(f["conditional_symbols"]("M3-10 2.5cm 5% <3"),"M3-10 2.5cm 5% <3")
         # Freeze the documented Stage 02 policy, including its known mention-loss risk.
-        self.assertEqual(normalize_default("@home <b>USB3</b> #A12 10cm &amp; 12."),"usb3 a12 10cm 12.")
+        self.assertEqual(normalize_default("@home <b>USB3</b> model #A12 10cm &amp; 12."),"usb3 model a12 10cm 12.")
+
+    def test_hashtag_is_removed_as_a_token_but_numbered_references_remain(self):
+        clean = normalize_default("#Sale2026 model #A12 part no. #M5 lens #80A book #1 #ご案内 C#")
+        self.assertEqual(clean, "model a12 part no. m5 lens 80a book 1 c")
+        self.assertEqual(normalize_default("filter #5-10 size 3.5cm #gift"), "filter 5-10 size 3.5cm")
+        self.assertEqual(normalize_default("#SummerSale"), "")
 
     def test_escaped_html_tags_are_removed_without_losing_measurements(self):
         text = '<b title="a &gt; b">USB3</b> &lt;p&gt;Product 10cm&lt;/p&gt; &#60;br&#62; &lt;5'
