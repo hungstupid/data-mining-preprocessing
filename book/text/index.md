@@ -15,10 +15,10 @@ E-commerce Text Classification chứa 50.425 bản ghi từ một nền tảng t
 
 ## Giao thức đánh giá
 
-Sau khi lọc mô tả hoặc nhãn không hợp lệ, khóa xung đột và trùng, còn 27.752 mô tả chuẩn tắc duy nhất. Dựng họ từ các thành phần liên thông của cặp có Jaccard ≥ 0,90 trên chuỗi con 5 ký tự của đầu vào mô hình, hoặc chuỗi giống hệt trong một dạng xử lý đã chốt. Giữ nguyên mỗi họ khi chia với seed 42. Phép chia có 22.220 dòng train và 5.532 dòng giữ lại, không giao mã dòng, họ hay chuỗi đầu vào. EDA dùng nội dung và nhãn toàn nguồn. Nhãn tham gia lọc xung đột và phân tầng.
+Sau khi lọc mô tả hoặc nhãn không hợp lệ, nhóm xung đột và bản trùng, còn 27.752 mô tả. Hai mô tả được nối nếu Jaccard trên tập chuỗi con 5 ký tự đạt ít nhất 0,90, hoặc nếu chúng cho cùng chuỗi trong một dạng xử lý đã định trước. Mỗi thành phần liên thông là một họ. Giữ nguyên từng họ khi chia với seed 42, thu được 22.220 dòng huấn luyện và 5.532 dòng giữ lại. Hai tập không giao nhau theo mã dòng, họ hay các chuỗi đầu vào đã kiểm tra. EDA dùng toàn nguồn. Nhãn tham gia lọc xung đột và phân tầng.
 
-Chương 02 đo độ dài và OOV của bốn tokenizer trên cùng đầu vào. Chương 03–04 dùng năm fold phân tầng theo họ chung, với từ vựng, IDF và bộ phân lớp khớp trong phần train. Word2Vec NumPy học trên toàn bộ train để phân tích không gian. MiniLM dùng trọng số đóng băng.
+Chương 02 đo độ dài và tỷ lệ ngoài từ vựng (OOV) của bốn cách tách token trên cùng đầu vào. Chương 03–04 dùng chung năm fold phân tầng theo họ. Từ vựng, IDF và bộ phân lớp học trong phần huấn luyện của từng fold. Word2Vec NumPy học trên toàn tập huấn luyện để phân tích không gian vector. MiniLM dùng trọng số đóng băng.
 
-Chương 04 chọn TF-IDF unigram qua CV, sau đó khớp mô hình này và Linear SVM trên MiniLM từ cùng train. F1-macro được đọc trên 5.532 dòng giữ lại. Các biến thể dưới ngưỡng vẫn có thể thuộc hai phía. [Ranh giới và dấu vân tay](02_normalization_tokenization.ipynb) · [Chọn và chấm mô hình](04_representations.ipynb)
+Chương 04 chọn TF-IDF unigram qua kiểm định chéo (CV), sau đó khớp hai Linear SVM trên cùng tập huấn luyện, một dùng TF-IDF và một dùng MiniLM. F1-macro được tính trên 5.532 dòng giữ lại. Các biến thể dưới ngưỡng tương đồng vẫn có thể thuộc hai phía. [Phép chia theo họ](02_normalization_tokenization.ipynb) · [Chọn và chấm mô hình](04_representations.ipynb)
 
 Mỗi notebook đọc CSV gốc và dùng kernel `hcmus-wids`. Mã trong `src/text_data.py` dựng lại phép chia. `src/text_preprocessing.py` định nghĩa các phép chuẩn hóa dùng chung. [Hướng dẫn tải dữ liệu và chạy](https://github.com/hungstupid/data-mining-preprocessing#l%E1%BA%A5y-d%E1%BB%AF-li%E1%BB%87u-g%E1%BB%91c) · [Đối chiếu tiêu chí văn bản](../../RUBRIC_AUDIT.md#van-ban)

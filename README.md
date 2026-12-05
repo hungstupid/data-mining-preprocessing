@@ -8,7 +8,7 @@
 
 | Phần | Dữ liệu | Kết quả chính |
 |---|---|---|
-| A. Dữ liệu bảng | 12.906 dòng, 83 cột. [WiDS Datathon 2024 Challenge #1](https://www.kaggle.com/competitions/widsdatathon2024-challenge1/data) | kNN10 có Macro NRMSE 0,678161 ± 0,011628 qua ba mặt nạ cùng 14.181 ô mỗi seed. Chấm bốn cấu hình lấy mẫu trên cùng tập dự trữ. |
+| A. Dữ liệu bảng | 12.906 dòng, 83 cột. [WiDS Datathon 2024 Challenge #1](https://www.kaggle.com/competitions/widsdatathon2024-challenge1/data) | kNN10 có Macro NRMSE 0,678161 ± 0,011628 qua ba mặt nạ với 14.181 ô mỗi lần. RUS được chọn qua CV, đạt F1-macro 0,500629 trên tập giữ lại. |
 | B. Văn bản | 50.425 mô tả, bốn nhãn gốc. [E-commerce Text Classification](https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification) | Chia theo họ trước khi huấn luyện. Linear SVM đạt F1-macro 0,957570 với TF-IDF unigram và 0,937920 với MiniLM trên cùng 5.532 mô tả giữ lại. |
 
 Bắt đầu ở [tổng quan phần A](book/tabular/index.md) hoặc [tổng quan phần B](book/text/index.md). [Tổng kết](book/ket-luan.md) nêu quyết định, bằng chứng và giới hạn của từng phần.
@@ -92,7 +92,15 @@ jupyter book build --html
 python scripts/localize_book.py
 ```
 
-Kết quả ở `_build/html/`. Script đặt ngôn ngữ trang tiếng Việt và chuyển hai đường dẫn phụ lục cũ tới phần tương ứng. GitHub Actions kiểm tra import, chạy unit test và dựng bản tĩnh từ kết quả đã lưu. Bước xuất bản Pages chạy từ `main`. Dùng `scripts/run_notebooks.py` cho lượt thực nghiệm đầy đủ với dữ liệu và trọng số.
+Kết quả ở `_build/html/`. Script đặt ngôn ngữ trang tiếng Việt, Việt hóa các nút đọc sách, thêm liên kết mở hình gốc và kiểm tra đích của hai URL phụ lục cũ. GitHub Actions kiểm tra import, chạy kiểm thử đơn vị và dựng bản tĩnh từ kết quả đã lưu. Bước xuất bản Pages chạy từ `main`.
+
+Để xem bản tĩnh tại gốc `localhost`, dựng với `BASE_URL` rỗng rồi mở `http://127.0.0.1:8000/`.
+
+```bash
+BASE_URL= jupyter book build --html
+python scripts/localize_book.py
+python -m http.server 8000 --bind 127.0.0.1 --directory _build/html
+```
 
 | Vị trí | Nội dung |
 |---|---|
@@ -105,8 +113,8 @@ Kết quả ở `_build/html/`. Script đặt ngôn ngữ trang tiếng Việt v
 
 ## Phạm vi kết quả và công cụ
 
-WiDS chia theo ZIP. Điền khuyết dùng cùng mặt nạ cho mọi cách điền, lặp ở ba seed 2024–2026. PCA, t-SNE và UMAP trực quan hóa cùng 2.000 dòng với đầu vào 50 thành phần PCA. Chương mất cân bằng khóa cả bốn cấu hình theo CV rồi chấm trên 2.652 dòng dự trữ nguyên phân phối.
+WiDS chia theo ZIP. Điền khuyết dùng cùng mặt nạ cho mọi cách điền, lặp ở ba seed 2024–2026. PCA, t-SNE và UMAP trực quan hóa cùng 2.000 dòng với đầu vào 50 thành phần PCA. Chương mất cân bằng cố định bốn cấu hình theo CV trước khi chấm trên 2.652 dòng giữ lại.
 
-Phần văn bản gom họ trước khi chia, dựa trên Jaccard chuỗi con 5 ký tự và đẳng thức đầu vào đã xử lý. Seed 42 và quy tắc cân nhãn cho 22.220 dòng train, 5.532 dòng giữ lại. Năm fold train dùng chung họ. Từ vựng, IDF và mô hình học trong phần khớp. TF-IDF chọn bằng F1-macro CV, rồi cùng MiniLM được chấm trên tập giữ lại theo cấu hình đã chốt. Nguồn, dấu vân tay phép chia và giới hạn nằm trong bảng đối chiếu. [Giao thức văn bản](book/text/index.md) · [Kết quả và giới hạn](RUBRIC_AUDIT.md)
+Phần văn bản gom họ trước khi chia, dựa trên Jaccard của tập chuỗi con 5 ký tự và đẳng thức đầu vào đã xử lý. Seed 42 và quy tắc cân nhãn cho 22.220 dòng huấn luyện, 5.532 dòng giữ lại. Năm fold chia theo họ. Từ vựng, IDF và mô hình học trong phần huấn luyện của từng fold. Dải TF-IDF chọn theo F1-macro CV, rồi cùng MiniLM được chấm trên tập giữ lại. [Giao thức văn bản](book/text/index.md) · [Đối chiếu và giới hạn](RUBRIC_AUDIT.md)
 
 AI hỗ trợ rà soát, tinh gọn mã, biên tập báo cáo và kiểm thử. Notebook và mã nguồn lưu cách tính cùng kết quả để kiểm tra và chạy lại. [Quy định triển khai và nộp bài](https://hcmus-cs-ta.github.io/lab-book/data-mining/projects/preprocessing/)

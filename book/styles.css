@@ -1,18 +1,115 @@
-/* Cho phép cuộn ngang ngay tại kết quả bảng. */
-main .jp-RenderedHTML {
-  max-width: 100%;
+/* Giữ văn bản và bảng dễ đọc trong cột nội dung của MyST. */
+main {
+  --report-rule: #c9d7e5;
+  --report-band: #eef4fa;
+  --report-focus: #195e99;
+  --report-note: #36526c;
+}
+
+.dark main {
+  --report-rule: #50657a;
+  --report-band: #233547;
+  --report-focus: #9bc9fa;
+  --report-note: #c4d8ec;
+}
+
+main article {
+  min-inline-size: 0;
+}
+
+main article p {
+  text-wrap: pretty;
+}
+
+main article :is(.jp-RenderedHTML, .report-table, [aria-label="table content"], pre, .katex-display) {
+  max-inline-size: 100%;
   overflow-x: auto;
 }
 
-main .jp-RenderedHTML th {
-  white-space: normal;
+main article .report-table {
+  margin-block: 0.65rem 1.1rem;
+  scrollbar-color: var(--report-note) transparent;
 }
 
-main .jp-RenderedHTML td {
-  overflow-wrap: anywhere;
+main article :is(.jp-RenderedHTML, [aria-label="table content"]) table {
+  table-layout: auto;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+main article :is(.jp-RenderedHTML, [aria-label="table content"]) :is(th, td) {
+  max-inline-size: 25rem;
+  padding: 0.5em 0.75em;
+  border-block-end: 1px solid var(--report-rule);
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  vertical-align: top;
+}
+
+main article :is(.jp-RenderedHTML, [aria-label="table content"]) thead th {
+  background-color: var(--report-band);
+  color: currentColor;
+  font-weight: 650;
+}
+
+main article :is(.jp-RenderedHTML, [aria-label="table content"]) .report-nowrap {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+main article .jp-RenderedHTML .report-explanation {
+  min-inline-size: 17rem;
+  text-align: start;
+}
+
+main article :is(.report-table, summary, button, a):focus-visible {
+  outline: 2px solid var(--report-focus);
+  outline-offset: -2px;
+}
+
+main article details {
+  margin-block: 0.7rem;
+}
+
+main article details > summary {
+  min-block-size: 2.5rem;
+  align-content: center;
+  color: var(--report-note);
+  cursor: pointer;
+}
+
+main article img {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+main article .report-figure-link {
+  display: block;
+  inline-size: fit-content;
+  padding-block: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--report-note);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+main article .report-caption {
+  margin-block: 0.2rem 0.95rem;
+  color: var(--report-note);
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 @media (max-width: 767px) {
+  main article .jp-RenderedHTML .report-explanation {
+    min-inline-size: 14rem;
+  }
+
   main .heading-text + a {
     width: auto;
     margin-inline-start: 0.35em;
