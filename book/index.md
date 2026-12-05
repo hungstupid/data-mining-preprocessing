@@ -13,7 +13,7 @@
 
 ## Kết quả chính
 
-- Trên WiDS, kNN10 đạt Macro NRMSE trung bình 0,678161 qua ba mặt nạ với 14.181 ô mỗi seed. Đánh giá mất cân bằng chấm cả bốn cấu hình trên cùng tập dự trữ theo ZIP. [Điền giá trị thiếu](tabular/02_preprocessing.ipynb) · [Mất cân bằng lớp](tabular/07_class_imbalance.ipynb)
+- Trên WiDS, kNN10 đạt Macro NRMSE trung bình 0,678161 qua ba mặt nạ với 14.181 ô mỗi lần. Đánh giá mất cân bằng chấm cả bốn cấu hình trên cùng tập giữ lại theo ZIP. [Điền giá trị thiếu](tabular/02_preprocessing.ipynb) · [Mất cân bằng lớp](tabular/07_class_imbalance.ipynb)
 - Sau khi chia theo họ văn bản và chốt bằng CV, F1-macro trên 5.532 mô tả giữ lại đạt 0,957570 với TF-IDF unigram và 0,937920 với MiniLM. [Biểu diễn văn bản](text/04_representations.ipynb)
 
 ## Cách đọc và tái lập

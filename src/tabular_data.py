@@ -137,30 +137,29 @@ def numeric_audit(df, train_index, validation_index):
                    and expanded_reference_all[column].count() >= 10
                    and np.isfinite(observed_values).all())
         if column == "patient_age":
-            role, reason = "Individual age", "Index/baseline alignment unverified"
+            role, reason = "Tuổi cá nhân", "Chưa rõ mốc ghi tuổi so với mốc dự báo"
         elif column == "bmi":
-            role, reason = "Individual BMI", "Post-metastatic; retrospective only"
+            role, reason = "BMI cá nhân", "Ghi sau chẩn đoán di căn, chỉ xét hồi cứu"
         elif column == "poverty":
-            role, reason = "Area numerical; meaning UNVERIFIED", "Conflicting dictionary; no poverty-rate/bound assumption"
+            role, reason = "Số liệu khu vực chưa rõ nghĩa", "Các mô tả nguồn mâu thuẫn, chưa đủ căn cứ để xem là tỷ lệ có biên"
         elif column in air_features:
-            role, reason = "Annual ZIP3 air context", "Units/exposure year and baseline availability unverified"
+            role, reason = "Chỉ số không khí theo ZIP3", "Chưa xác minh đơn vị, năm đo và thời điểm có dữ liệu"
         elif column in bounded_share_features:
-            role, reason = "Area share [0,100]", "Context/reference period unresolved; unbounded MICE may violate support"
+            role, reason = "Tỷ lệ khu vực trong [0, 100]", "Kỳ tham chiếu chưa rõ. Giá trị MICE có thể vượt miền hợp lệ."
         else:
-            role, reason = "Area numerical summary", "Context/reference period unresolved; units vary"
+            role, reason = "Thống kê số theo khu vực", "Kỳ tham chiếu chưa rõ, đơn vị tùy trường"
         if column == "rent_burden":
-            reason += "; rent/income percentage can exceed 100; no upper bound imposed"
+            reason += ". Tỷ lệ tiền thuê trên thu nhập có thể vượt 100%."
         if column == "widowed":
-            reason += "; exact dictionary wording inconsistent"
+            reason += ". Các mô tả nguồn chưa thống nhất."
         eligibility_rows.append({"Feature": column, "Semantic role": role,
             "Missing %": df[column].isna().mean()*100, "Observed N": int(df[column].count()),
             "Unique N": int(df[column].nunique()),
-            "Train availability": f"{train_column.count()} observed; {train_column.nunique()} unique",
-            "Eligibility": "Included: retrospective" if support else "Excluded: support/finite/SD rule",
+            "Train availability": f"{train_column.count()} quan sát, {train_column.nunique()} giá trị phân biệt",
+            "Eligibility": "Đủ điều kiện hồi cứu" if support else "Thiếu quan sát, không hữu hạn hoặc độ lệch chuẩn không hợp lệ",
             "Reason": reason})
     numerical_eligibility = pd.DataFrame(eligibility_rows).set_index("Feature")
-    EXPANDED_FEATURES = numerical_eligibility.index[numerical_eligibility.Eligibility.eq("Included: retrospective")].tolist()
-    assert len(numerical_eligibility) == 69 and len(EXPANDED_FEATURES) == 69  # Actual dataset: no exclusions needed.
+    assert len(numerical_eligibility) == 69 and numerical_eligibility.Eligibility.eq("Đủ điều kiện hồi cứu").all()
     return numerical_eligibility, bounded_share_features
 
 
@@ -169,35 +168,36 @@ def categorical_audit(df, train_index):
     numerical_candidates = numerical_columns(df)
     clinical_fields = CLINICAL_FIELDS
     encoding_audit_fields = [c for c in df if c not in numerical_candidates]
-    encoding_meanings = {"patient_race": "Recorded race; nominal", "payer_type": "Payer category; nominal",
-        "patient_state": "Coarse geographic state; nominal", "patient_zip3": "ZIP3 geographic group key",
-        "patient_gender": "Recorded gender; nominal", "Region": "Regional location summary; nominal",
-        "Division": "Geographic division; nominal", "breast_cancer_diagnosis_code": "ICD-9/10 code; numeric-looking tokens are nominal",
-        "breast_cancer_diagnosis_desc": "Diagnosis code description; text, not an ordinal measurement",
-        "metastatic_cancer_diagnosis_code": "ICD-10 code; nominal",
-        "metastatic_first_novel_treatment": "First novel treatment after metastatic diagnosis",
-        "metastatic_first_novel_treatment_type": "Type of first novel treatment after metastatic diagnosis",
-        ID: "Protected unique patient identifier", TARGET: "Protected binary outcome"}
+    encoding_meanings = {"patient_race": "Chủng tộc ghi trong hồ sơ", "payer_type": "Loại bên chi trả",
+        "patient_state": "Bang cư trú", "patient_zip3": "Khóa nhóm địa lý ZIP3",
+        "patient_gender": "Giới tính ghi trong hồ sơ", "Region": "Vùng địa lý",
+        "Division": "Tiểu vùng địa lý", "breast_cancer_diagnosis_code": "Mã ICD-9/10 dạng định danh, kể cả khi chỉ gồm chữ số",
+        "breast_cancer_diagnosis_desc": "Văn bản mô tả mã chẩn đoán",
+        "metastatic_cancer_diagnosis_code": "Mã ICD-10 của chẩn đoán di căn",
+        "metastatic_first_novel_treatment": "Điều trị mới đầu tiên sau chẩn đoán di căn",
+        "metastatic_first_novel_treatment_type": "Loại điều trị mới đầu tiên sau chẩn đoán di căn",
+        ID: "Mã định danh bệnh nhân", TARGET: "Nhãn kết cục nhị phân"}
     encoding_audit_rows = []
     for feature in encoding_audit_fields:
         values = df.loc[train_index, feature]
         counts = values.value_counts(dropna=True)
         rare = counts[counts/len(values) < .01]
         if feature in [ID, TARGET, ZIP]:
-            eligibility, reason = "EXCLUDED", "Protected ID/outcome/geographic group key"
+            eligibility, reason = "Loại khỏi đầu vào", "ID, nhãn hoặc khóa dùng để chia tập"
         elif feature in clinical_fields:
-            eligibility, reason = "EXCLUDED", "Clinical/temporal gate unresolved; treatment is post-event; description belongs to text/clinical scope"
+            eligibility, reason = "Loại khỏi đầu vào", "Thời điểm hoặc ý nghĩa lâm sàng chưa rõ. Điều trị diễn ra sau chẩn đoán. Mô tả thuộc dữ liệu văn bản."
         elif values.nunique() <= 1:
-            eligibility, reason = "EXCLUDED", "Constant nonmissing training category; no representation information"
+            eligibility, reason = "Loại khỏi đầu vào", "Các giá trị quan sát trong tập huấn luyện chỉ có một mức"
         else:
-            eligibility, reason = "Included: retrospective only", "Common nominal comparison; prospective availability NOT VERIFIED"
-        timing = ("Recorded on metastatic date; earlier-baseline availability unverified" if feature in ["payer_type", "patient_state", "patient_gender", ZIP]
-                  else "Post-metastatic" if "novel_treatment" in feature else "Recording/reference time unverified")
+            eligibility, reason = "Đủ điều kiện hồi cứu", "Biến định danh phù hợp để so sánh cách mã hóa. Khả dụng cho dự báo sớm chưa được xác minh."
+        timing = ("Ghi vào ngày chẩn đoán di căn, chưa rõ có từ trước hay không"
+                  if feature in ["payer_type", "patient_state", "patient_gender", ZIP]
+                  else "Sau chẩn đoán di căn" if "novel_treatment" in feature else "Chưa rõ mốc ghi nhận hoặc kỳ tham chiếu")
         encoding_audit_rows.append({"Feature": feature, "Storage dtype": str(values.dtype),
             "Semantic meaning": encoding_meanings[feature], "Observed categories": int(values.nunique()),
             "Missing N": int(values.isna().sum()), "Missing %": values.isna().mean()*100,
             "Rare observed categories <1%": len(rare), "Rows in rare categories %": rare.sum()/len(values)*100,
-            "Cardinality >20": values.nunique() > 20, "Genuine ordinal meaning": "No verified ordering" if feature != TARGET else "Outcome, not predictor",
+            "Cardinality >20": values.nunique() > 20, "Genuine ordinal meaning": "Chưa có thứ tự được xác minh" if feature != TARGET else "Chỉ dùng làm nhãn",
             "Temporal availability": timing, "Baseline predictor approved": False, "Encoding eligibility": eligibility, "Reason": reason})
     encoding_audit = pd.DataFrame(encoding_audit_rows).set_index("Feature")
     return encoding_audit

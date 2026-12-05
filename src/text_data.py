@@ -51,7 +51,7 @@ def duplicate_groups(frame: pd.DataFrame, keys: pd.Series) -> pd.DataFrame:
 def clean_text_corpus(raw):
     """Assign CSV record IDs, remove unusable/conflicting rows and retain the first duplicate."""
     frame = raw[["label", "text"]].reset_index(drop=True).rename_axis("row_id").reset_index()
-    flow = [{"step": "raw CSV", "removed_rows": 0, "remaining_rows": len(frame)}]
+    flow = [{"step": "CSV gốc", "removed_rows": 0, "remaining_rows": len(frame)}]
 
     def remove(mask, step):
         nonlocal frame
@@ -59,15 +59,15 @@ def clean_text_corpus(raw):
         frame = frame.loc[~mask].copy()
         flow.append({"step": step, "removed_rows": removed, "remaining_rows": len(frame)})
 
-    remove(frame.text.isna() | frame.text.str.strip().eq("").fillna(False), "missing / blank text")
-    remove(~frame.label.isin(LABELS), "missing / invalid label")
+    remove(frame.text.isna() | frame.text.str.strip().eq("").fillna(False), "Văn bản thiếu hoặc rỗng")
+    remove(~frame.label.isin(LABELS), "Nhãn thiếu hoặc không hợp lệ")
     frame["canonical_key"] = frame.text.map(canonical_key)
     groups = frame.groupby("canonical_key", sort=False).agg(
         rows=("row_id", "size"), labels=("label", "nunique"))
     conflicts = groups.loc[groups.labels.gt(1)].copy()
-    remove(frame.canonical_key.isin(conflicts.index), "all conflicting-label canonical groups")
-    remove(frame.text.duplicated(keep="first"), "exact duplicate rows after first")
-    remove(frame.canonical_key.duplicated(keep="first"), "additional canonical duplicates after first")
+    remove(frame.canonical_key.isin(conflicts.index), "Toàn bộ nhóm trùng sau chuẩn hóa có xung đột nhãn")
+    remove(frame.text.duplicated(keep="first"), "Bản trùng nguyên văn sau bản đầu tiên")
+    remove(frame.canonical_key.duplicated(keep="first"), "Bản còn trùng sau chuẩn hóa, giữ bản đầu tiên")
     corpus = frame.sort_values("row_id").reset_index(drop=True)
     return corpus, pd.DataFrame(flow), conflicts
 

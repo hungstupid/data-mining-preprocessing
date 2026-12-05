@@ -22,8 +22,8 @@ Tập huấn luyện WiDS Datathon 2024 Challenge #1 có 12.906 dòng, 83 cột,
 |---|---:|---:|---:|---:|---|
 | Huấn luyện | 8.173 | 443 | 3.064 | 5.109 | Khớp các phép biến đổi và kiểm định chéo |
 | Xác thực cho điền thiếu | 2.081 | 148 | 778 | 1.303 | Chấm khôi phục trên các ô đã che |
-| Dự trữ | 2.652 | 148 | 1.004 | 1.648 | Chấm cả bốn cấu hình đã khóa ở chương 07 |
+| Giữ lại | 2.652 | 148 | 1.004 | 1.648 | Chấm cả bốn cấu hình cố định ở chương 07 |
 
-`GroupShuffleSplit` dùng seed 42 và 43 để chia ba tập theo ZIP. Hai chương cuối dùng cùng năm `StratifiedGroupKFold` với seed 42 trên 8.173 dòng. Tập giữ lại được đánh giá nguyên trạng sau khi chia theo ZIP. EDA đọc toàn bộ bảng nên tập dự trữ chỉ dùng để đánh giá nội bộ sau EDA.
+`GroupShuffleSplit` dùng seed 42 và 43 để chia ba tập theo ZIP. Hai chương cuối dùng chung năm fold `StratifiedGroupKFold` với seed 42 trên 8.173 dòng huấn luyện. Tập giữ lại giữ nguyên phân phối và thành viên các ZIP. Vì EDA đọc toàn bộ bảng, điểm trên tập này là đánh giá nội bộ sau EDA.
 
 Mỗi notebook chạy từ đầu với kernel `hcmus-wids`. Các chương từ 02 dùng `src/tabular_data.py` để đọc dữ liệu và dựng lại phép chia. Chương 03–05 học cách điền kNN10 trên tập huấn luyện để so sánh mô tả. Chương 06–07 khớp lại các bước học từ dữ liệu trong phần huấn luyện của từng fold. [Hướng dẫn chạy](https://github.com/hungstupid/data-mining-preprocessing#ch%E1%BA%A1y-notebook-v%C3%A0-ki%E1%BB%83m-th%E1%BB%AD) · [Đối chiếu tiêu chí](../../RUBRIC_AUDIT.md)
